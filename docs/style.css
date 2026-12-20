@@ -1,6 +1,12 @@
 @font-face{font-family:Manrope;src:url(fonts/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:Instrument;src:url(fonts/instrument.woff2) format("woff2");font-display:swap}
-:root{--ink:#181915;--paper:#f8f7f2;--red:#f4481b;--edge:clamp(24px,4.2vw,88px)}
+:root{
+  color-scheme:light;
+  --ink:#181915;
+  --paper:#f8f7f2;
+  --red:#f4481b;
+  --edge:clamp(24px,4.2vw,88px);
+}
 *{box-sizing:border-box}
 [hidden]{display:none}
 body{margin:0;color:var(--ink);background:var(--paper);font:500 16px/1.5 Manrope,sans-serif}
@@ -18,6 +24,7 @@ html,body{overflow:hidden;overscroll-behavior:none}
 main{position:fixed;inset:0;touch-action:pinch-zoom}
 .stage{position:absolute;inset:0 0 7%}
 canvas{display:block;width:100%;height:100%;cursor:grab;outline-offset:-4px!important}
+canvas.near{cursor:pointer}
 canvas:active{cursor:grabbing}
 .deck{bottom:clamp(28px,6vh,82px);align-items:flex-end}
 .label{display:flex;align-items:center;gap:.65em;font:12px/1.4 'Courier New',monospace;text-transform:uppercase;letter-spacing:.065em}
@@ -26,12 +33,10 @@ canvas:active{cursor:grabbing}
 h2{font:400 clamp(50px,4.8vw,82px)/1.04 Instrument,Georgia,serif;letter-spacing:-.035em;margin:12px 0 7px}
 #question{font-size:clamp(15px,1.15vw,19px);letter-spacing:-.02em}
 section{will-change:transform,opacity}
-.cue{font-size:13px;margin-bottom:-10px}
-.cue:hover{color:#ae300e}
 .spark{position:absolute;top:0;left:0;width:48px;height:48px;margin:-24px;isolation:isolate;
   border-radius:50%;will-change:transform;outline-offset:-3px!important}
 .spark::before,.spark::after{content:"";position:absolute;pointer-events:none}
-.spark::before{width:12px;height:12px;background:var(--red);border-radius:50%;box-shadow:0 0 0 2px var(--paper),0 0 16px #fa4a2144}
+.spark::before{width:12px;height:12px;background:var(--red);border-radius:50%;box-shadow:0 0 0 2px var(--paper),0 0 16px color-mix(in srgb,var(--red) 27%,transparent)}
 .spark::after{width:29px;height:29px;background:var(--red);
   clip-path:polygon(50% 0,56% 35%,63% 43%,100% 50%,63% 57%,56% 65%,50% 100%,44% 65%,37% 57%,0 50%,37% 43%,44% 35%);
   animation:gleam 6s ease-in-out infinite;animation-delay:var(--delay)}
@@ -40,13 +45,13 @@ section{will-change:transform,opacity}
   10%{transform:scale(1.2) rotate(0)}
   18%{transform:scale(.85) rotate(8deg)}
 }
-.spark span{position:absolute;inset:7px;border-radius:50%;border:1px solid #f4481b99;transform:scale(.55);opacity:0;transition:.24s}
-.spark:is(:hover,:focus-visible,[aria-expanded=true]) span{transform:scale(1);opacity:1}
-.spark:is(:hover,:focus-visible,[aria-expanded=true])::after,body.still .spark::after{animation:none;transform:scale(.86)}
+.spark span{position:absolute;inset:7px;border-radius:50%;border:1px solid color-mix(in srgb,var(--red) 60%,transparent);transform:scale(.55);opacity:0;transition:.24s}
+.spark:is(.near,:focus-visible,[aria-expanded=true]) span{transform:scale(1);opacity:1}
+.spark:is(.near,:focus-visible,[aria-expanded=true])::after,body.still .spark::after{animation:none;transform:scale(.86)}
 .spark:focus-visible{outline-offset:0}
 #card{position:fixed;z-index:2;width:min(338px,calc(100% - 32px));padding:25px 26px 26px;
   max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;
-  background:var(--paper);border:1px solid #18191524;box-shadow:0 12px 42px #21160718}
+  background:var(--paper);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:0 12px 42px #21160718}
 #card button{position:absolute;top:9px;right:9px;width:44px;font:24px/1 Arial}
 #card button:hover{color:var(--red)}
 #card .label{font-size:11px;padding-right:25px}
@@ -56,7 +61,7 @@ h3{font:400 34px/1.06 Instrument,Georgia,serif;letter-spacing:-.02em;margin:19px
 body.still *{transition:none!important}
 .motion{display:flex;align-items:center;gap:9px;margin-top:22px;font-size:14px;cursor:pointer}
 .motion input{accent-color:var(--ink);width:16px;height:16px;margin:0}
-dialog button{border:1px solid #18191565;border-radius:50%;transition:background .22s,color .22s}
+dialog button{border:1px solid color-mix(in srgb,var(--ink) 40%,transparent);border-radius:50%;transition:background .22s,color .22s}
 @media(hover:hover){dialog button:hover{background:var(--ink);border-color:var(--ink);color:var(--paper)}}
 dialog{background:var(--paper);color:inherit;padding:clamp(28px,5vw,68px);width:min(92%,620px);border:0;box-shadow:0 12px 120px #0001}
 dialog::backdrop{background:#24221c38;backdrop-filter:blur(14px)}
@@ -69,16 +74,15 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
   header{top:18px}
   h1{gap:7px;font-size:21px}
   #about{font-size:13px;gap:7px}
-  .stage{inset:10% 0 25%}
+  .stage{inset:11% 0 19%}
   .deck{align-items:flex-start;flex-direction:column;gap:23px;bottom:26px}
   .label{font-size:11px}
   h2{font-size:clamp(39px,11vw,57px);margin:8px 0 4px}
-  .cue{align-self:flex-end;font-size:12px;margin-bottom:-12px}
 }
 @media(max-height:650px){
   header{top:10px}
   .deck{bottom:16px;gap:12px}
-  .stage{inset:8% 0 24%}
+  .stage{inset:9% 0 20%}
   h2{font-size:38px;margin:6px 0 2px}
   #question{font-size:14px}
 }
@@ -100,7 +104,6 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
   .deck{flex-direction:row;align-items:flex-end}
   .stage{inset:9% 0 21%}
   h2{font-size:clamp(26px,5vw,36px)}
-  .cue{font-size:12px}
 }
 
 @media(max-width:599px){
@@ -110,9 +113,6 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
   h3{font-size:30px}
   #card button{top:6px;right:6px}
 }
-@media(max-height:500px) and (max-width:510px){
-  .cue{display:none}
-}
 .spark em{position:absolute;bottom:calc(100% - 1px);left:50%;transform:translateX(calc(-50% + var(--shift,0px)));
   background:var(--ink);color:var(--paper);font:500 12px/1.4 Manrope,sans-serif;letter-spacing:0;
   white-space:nowrap;padding:6px 11px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -120,10 +120,5 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
 .reveal .spark em{opacity:1;pointer-events:auto}
 .spark:focus-visible:not([aria-expanded=true]) em{opacity:1}
 @media(hover:hover){
-  .spark:hover:not([aria-expanded=true]) em{opacity:1}
-}
-@media(pointer:coarse){
-  .cue{font-size:0}
-  .cue::after{content:"Swipe to explore";font-size:12px}
-  .cue[aria-label="Previous study"]::after{content:"Swipe back"}
+  .spark.near:not([aria-expanded=true]) em{opacity:1}
 }

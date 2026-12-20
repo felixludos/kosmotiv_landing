@@ -7,7 +7,9 @@ const about = $('dialog');
 const card = $('#card');
 const still = $('#still');
 const caption = $('section');
-const cue = $('.cue');
+const palette = getComputedStyle(document.documentElement);
+const ink = palette.getPropertyValue('--ink').trim();
+const accent = palette.getPropertyValue('--red').trim();
 const group = $('#sparks');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const { sin, cos, PI } = Math;
@@ -15,18 +17,31 @@ const tau = PI * 2;
 const clamp = x => Math.max(0, Math.min(1, x));
 const ease = x => x*x*(3-2*x);
 let study = 0, turn = null, time = 0;
-let sparks = [], reveal = false;
+let sparks = [], reveal = false, pulseStart = 0;
 let yaw = 0, pitch = 0, drag = null, pointer = null, selected = null;
 let width, height, size, scale, frame, last = 0;
 
 // Corresponding samples on three surfaces become a continuous family of
 // curves during a turn. Only the endpoints are resting states.
-const lines = 196, steps = 256;
+const lines = 168, steps = 224;
+const wireCount = lines*steps, grainCount = 42000;
+const count = wireCount+grainCount;
+// The same sample coordinates and offsets are used on all three surfaces.
+// Anchoring noise in 3D prevents the grain from flickering during a turn.
+const waves = new Float32Array(count*2);
 function sculpt(index) {
-  const shape = new Float32Array(lines*steps*3);
-  for (let i=0; i<lines*steps; i++) {
-    const u = tau*(i%steps)/steps;
-    const v = tau*Math.floor(i/steps)/lines;
+  const shape = new Float32Array(count*3);
+  let seed = 1349;
+  const random = () => (seed = seed*16807%2147483647)/2147483647;
+  const noise = () => random()+random()+random()-1.5;
+  for (let i=0; i<count; i++) {
+    const grain = i>=wireCount;
+    const u = tau*(grain ? random() : (i%steps)/steps);
+    const v = tau*(grain ? random() : Math.floor(i/steps)/lines);
+    if (index===0) {
+      waves[2*i] = .045*cos(3*u+2*v);
+      waves[2*i+1] = .045*sin(3*u+2*v);
+    }
     let x,y,z;
     if (index === 0) {
       const a = v + 2*u + .48*sin(3*u);
@@ -47,6 +62,12 @@ function sculpt(index) {
       y = r*sin(2*u);
       z = .38*sin(3*u) + .18*sin(a);
     }
+    if (grain) {
+      const spread = .017 + .27*random()**6;
+      x += spread*noise();
+      y += spread*noise();
+      z += spread*noise();
+    }
     shape[3*i] = x;
     shape[3*i+1] = y;
     shape[3*i+2] = z;
@@ -55,20 +76,14 @@ function sculpt(index) {
 }
 
 const shapes = studies.map((_,i) => sculpt(i));
-const mesh = new Float32Array(lines*steps*2);
-const waves = new Float32Array(mesh.length);
-for (let i=0; i<lines*steps; i++) {
-  const phase = tau*(3*(i%steps)/steps + 2*Math.floor(i/steps)/lines);
-  waves[2*i] = .045*cos(phase);
-  waves[2*i+1] = .045*sin(phase);
-}
+const mesh = new Float32Array(count*2);
 
 function project(from, to, mix, angle, elevation) {
   const ca = cos(angle), sa = sin(angle), cb = cos(elevation), sb = sin(elevation);
   const ct = cos(-.29), st = sin(-.29);
   // A traveling wave opens and closes the folds without scattering the strands.
   const wave = cos(.69*time), cross = sin(.69*time);
-  for (let i=0; i<lines*steps; i++) {
+  for (let i=0; i<count; i++) {
     const k = 3*i;
     const x = from[k]+mix*(to[k]-from[k]);
     const y = from[k+1]+mix*(to[k+1]-from[k+1]);
@@ -82,12 +97,17 @@ function project(from, to, mix, angle, elevation) {
 }
 
 function weave() {
-  ctx.strokeStyle = '#171913';
+  ctx.strokeStyle = ctx.fillStyle = ink;
+  const grain = Math.max(.74,Math.min(1.65,size/245))/size;
+  ctx.globalAlpha = .68;
+  for (let i=2*wireCount; i<mesh.length; i+=2) {
+    ctx.fillRect(mesh[i],mesh[i+1],grain,grain);
+  }
   for (let row=0; row<lines; row++) {
     const v = tau*row/lines;
     const sheen = (.5+.5*cos(5*v-.28*time))**3;
-    ctx.globalAlpha = .21 + .43*sheen + .09*cos(2*v);
-    ctx.lineWidth = (.64 + .32*sheen)/size;
+    ctx.globalAlpha = .14 + .26*sheen + .045*cos(2*v);
+    ctx.lineWidth = (.6 + .22*sheen)/size;
     const start = 2*row*steps;
     ctx.beginPath();
     ctx.moveTo(mesh[start],mesh[start+1]);
@@ -106,7 +126,7 @@ const sites = [
 ];
 function nearest(x,y) {
   let best = Infinity, index = 0;
-  for (let k=0; k<mesh.length; k+=2) {
+  for (let k=0; k<2*wireCount; k+=2) {
     const d = (mesh[k]-x)**2+(mesh[k+1]-y)**2;
     if (d<best) { best=d; index=k/2; }
   }
@@ -125,7 +145,6 @@ function makeSpark(item,i) {
   button.setAttribute('aria-controls','card');
   button.setAttribute('aria-expanded','false');
   button.onclick = () => openCard(i);
-  button.onfocus = button.onblur = () => request();
   group.append(button);
   const angle = tau*i/studies[study].questions.length;
   const site = sites[study][i] || [.65*cos(angle),.65*sin(angle)];
@@ -146,6 +165,39 @@ function along(anchor, offset) {
   const i = Math.floor(u), f = u-i;
   const a = 2*(row+i), b = 2*(row+(i+1)%steps);
   return [mesh[a]+f*(mesh[b]-mesh[a]),mesh[a+1]+f*(mesh[b+1]-mesh[a+1])];
+}
+
+// A press just outside the visible button still selects the closest strand.
+function sparkAt(point, radius) {
+  let index = -1;
+  for (const [i,s] of sparks.entries()) {
+    const distance = Math.hypot(s.x-point.x,s.y-point.y);
+    if (distance<radius) { index=i; radius=distance; }
+  }
+  return index;
+}
+
+function highlight() {
+  const match = pointer && !turn && !drag ? sparkAt(pointer,40) : -1;
+  canvas.classList.toggle('near',match!==-1);
+  sparks.forEach((s,i)=>s.button.classList.toggle('near',i===match));
+}
+
+// Send a pair of glints out along the selected strand.
+function pulse(anchor,offset,age) {
+  if (age<0 || age>=1) return;
+  ctx.lineWidth = 2.4/size;
+  for (const sign of [-1,1]) {
+    for (let k=0; k<12; k++) {
+      const head = Math.max(0,age*(2-age)*46-k);
+      if (!head) break;
+      ctx.globalAlpha = (1-age)*(1-k/12);
+      ctx.beginPath();
+      ctx.moveTo(...along(anchor,offset+sign*head));
+      ctx.lineTo(...along(anchor,offset+sign*(head+1)));
+      ctx.stroke();
+    }
+  }
 }
 
 function accents(fade) {
@@ -170,16 +222,16 @@ function accents(fade) {
     spark.button.style.transform = 'translate3d('+spark.x+'px,'+spark.y+'px,0)';
     spark.button.classList.toggle('lower',y>0);
     spark.button.style.setProperty('--shift', Math.max(100-spark.x,Math.min(0,width-100-spark.x))+'px');
-    ctx.strokeStyle = '#f4481b';
+    ctx.strokeStyle = accent;
     ctx.lineCap = 'round';
     for (let j=-4; j<=4; j++) {
       const anchor = (spark.anchor+j*steps+lines*steps)%(lines*steps);
       const extent = 40 - 4*Math.abs(j);
-      const pulse = .5+.5*cos(time*1.1 - i*PI);
+      const glow = .5+.5*cos(time*1.1 - i*PI);
       ctx.lineWidth = (j===0 ? 1.55 : .86)/size;
       // Taper both ends of each small ribbon back into the black linework.
       for (let t=-extent; t<extent; t+=4) {
-        ctx.globalAlpha = fade*(.62+.38*pulse)*(1-Math.abs(j)*.19)*cos((t+2)/extent*PI/2)**2;
+        ctx.globalAlpha = fade*(.62+.38*glow)*(1-Math.abs(j)*.19)*cos((t+2)/extent*PI/2)**2;
         ctx.beginPath();
         for (let k=t; k<=t+4; k++) {
           const p = along(anchor,offset+k+1.6*j);
@@ -189,8 +241,10 @@ function accents(fade) {
         ctx.stroke();
       }
     }
+    if (spark===selected && !still.checked) pulse(spark.anchor,offset,(time-pulseStart)/.85);
   }
   ctx.globalAlpha = 1;
+  highlight();
 }
 
 function describe(index) {
@@ -199,8 +253,6 @@ function describe(index) {
   $('#number').textContent = '0'+(study+1);
   $('section h2').textContent = title;
   $('#question').textContent = subtitle;
-  cue.textContent = study===studies.length-1 ? 'Scroll back' : 'Scroll to explore';
-  cue.setAttribute('aria-label', study===studies.length-1 ? 'Previous study' : 'Next study');
   group.replaceChildren();
   // Choose anchors on the settled sculpture, never on a half-turned frame.
   project(shapes[index],shapes[index],0,.44,.82);
@@ -224,6 +276,7 @@ function placeCard() {
   const headerBottom = $('header').getBoundingClientRect().bottom+10;
   const minTop = Math.max(16,Math.min(headerBottom,innerHeight-h-16));
   card.style.top = Math.max(minTop,Math.min(top,innerHeight-16-h))+'px';
+  card.style.transformOrigin = (cx-card.offsetLeft)+'px '+(cy-card.offsetTop)+'px';
 }
 
 function closeCard(restore=false) {
@@ -240,6 +293,7 @@ function openCard(i) {
   if (selected===sparks[i]) return closeCard(true);
   closeCard();
   selected = sparks[i];
+  pulseStart = time;
   selected.button.setAttribute('aria-expanded','true');
   showNames(false);
   const {name,question,example} = studies[study].questions[i];
@@ -249,14 +303,14 @@ function openCard(i) {
   card.hidden = false;
   placeCard();
   card.querySelector('button').focus({preventScroll:true});
-  if (!still.checked) card.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],
-    {duration:260,easing:'ease-out'});
+  if (!still.checked) card.animate([{opacity:0,transform:'scale(.88)'},{opacity:1,transform:'scale(1)'}],
+    {duration:330,easing:'cubic-bezier(.18,.75,.22,1)'});
 }
 
 function change(next) {
   if (turn || about.open || next===study || !studies[next]) return;
   closeCard();
-  if (document.activeElement.matches('.spark')) cue.focus({preventScroll:true});
+  if (document.activeElement.matches('.spark')) canvas.focus({preventScroll:true});
   showNames(false);
   turn = {from:study, to:next, elapsed:0};
   group.inert = true;
@@ -286,12 +340,10 @@ function tick(now) {
   frame = null;
   if (document.hidden || about.open) return;
   const dt = last ? Math.min((now-last)/1000,.08) : 0;
-  if (!turn && !still.checked && !drag && !selected && last && dt<1/45) return request();
+  if (!turn && !still.checked && !drag && last && dt<1/45) return request();
   last = now;
-  const near = pointer ? Math.min(...sparks.map(s=>Math.hypot(s.x-pointer.x,s.y-pointer.y))) : Infinity;
-  const speed = ease(clamp((near-28)/88));
-  const idle = !still.checked && !selected && !drag && !reveal && !document.activeElement.matches('.spark:focus-visible');
-  if (idle) time += dt*speed;
+  const idle = !still.checked && !drag?.axis;
+  if (idle) time += dt;
   if (turn) {
     turn.elapsed += dt;
     if (still.checked || turn.elapsed>=1.32) {
@@ -301,8 +353,7 @@ function tick(now) {
     }
   }
   draw(turn ? turn.elapsed/1.32 : 0);
-  if (selected) placeCard();
-  if (turn || (idle && speed>0)) request();
+  if (turn || idle) request();
 }
 
 function request() {
@@ -314,7 +365,8 @@ function resize() {
   scale = Math.min(devicePixelRatio,2);
   canvas.width = width*scale;
   canvas.height = height*scale;
-  size = Math.min(width/2.63,height/2.66);
+  size = Math.min(width/2.68,height/2.7);
+  if (selected) requestAnimationFrame(() => { if (selected) placeCard(); });
   request();
 }
 
@@ -333,20 +385,29 @@ window.addEventListener('wheel', e => {
   change(study+Math.sign(wheelDistance));
 },{passive:false});
 
+function localPoint(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {x:e.clientX-rect.left,y:e.clientY-rect.top};
+}
 const main = $('main');
 main.onpointerdown = e => {
-  if (!e.isPrimary || e.button!==0 || turn || e.target.closest('#card,.cue')) return;
+  if (!e.isPrimary || e.button!==0 || turn) return;
   const dismiss = !!selected;
-  if (!e.target.closest('.spark')) closeCard();
-  if (e.target===canvas) canvas.setPointerCapture(e.pointerId);
-  drag = {id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,axis:null,dismiss,background:e.target===canvas};
+  const background = e.target===canvas;
+  const hit = background ? sparkAt(localPoint(e),e.pointerType==='touch' ? 44 : 40) : -1;
+  // A synthetic mouse press after a tap would move focus back off the card.
+  if (hit!==-1) e.preventDefault();
+  const button = e.target.closest('.spark');
+  if (hit===-1 && !button) closeCard();
+  // Keep the intended target even if it drifts away before release.
+  if (background || button) (button || canvas).setPointerCapture(e.pointerId);
+  drag = {id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,axis:null,dismiss,background,hit};
 };
 window.addEventListener('pointermove', e => {
   if (!e.isPrimary || about.open) return;
   if (e.pointerType==='mouse') {
-    const rect = canvas.getBoundingClientRect();
-    pointer = {x:e.clientX-rect.left,y:e.clientY-rect.top};
-    request();
+    pointer = localPoint(e);
+    highlight();
   }
   if (!drag || drag.id!==e.pointerId || turn) return;
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
@@ -365,7 +426,10 @@ window.addEventListener('pointermove', e => {
 function release(e) {
   if (drag?.id!==e.pointerId) return;
   const dy=drag.y-e.clientY;
-  if (e.type==='pointerup' && !drag.axis && drag.background && !drag.dismiss) showNames(!reveal);
+  if (e.type==='pointerup' && !drag.axis && drag.background) {
+    if (drag.hit!==-1) openCard(drag.hit);
+    else if (!drag.dismiss) showNames(!reveal);
+  }
   if (e.type==='pointerup' && drag.axis==='swipe' && Math.abs(dy)>36) change(study+Math.sign(dy));
   drag=null;
   request();
@@ -396,7 +460,6 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
   if (!e.repeat) change(study+directions[e.key]);
 });
-cue.onclick = () => change(study===studies.length-1 ? study-1 : study+1);
 card.querySelector('button').onclick = () => closeCard(true);
 document.addEventListener('focusin',e=>{
   if (selected && !e.target.closest('#card,.spark')) closeCard();
@@ -416,6 +479,6 @@ still.onchange = () => {
 motion.onchange = () => { still.checked=motion.matches; still.onchange(); };
 motion.onchange();
 window.addEventListener('resize',resize);
-$('#about').hidden = cue.hidden = false;
+$('#about').hidden = false;
 describe(0);
 resize();

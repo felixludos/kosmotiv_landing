@@ -1,6 +1,6 @@
 # Kosmotiv Labs
 
-A static, interactive teaser for the lab. Each study pairs a research theme with an animated family of curves. GitHub Pages serves `docs` on `main` without a build step.
+A static, interactive teaser for the lab. Each study pairs a research theme with an animated particle surface. GitHub Pages serves `docs` on `main` without a build step.
 
 Open [the site](https://kosmotiv.ai/) or run `python3 -m http.server 8080 --bind 127.0.0.1 --directory docs` and visit [localhost](http://127.0.0.1:8080/).
 
@@ -10,7 +10,9 @@ Check these interactions after editing.
 
 - One wheel gesture, vertical swipe or Page Down moves one study. Reverse with Page Up or a swipe down. Check all three resting forms and their captions.
 - Drag sideways to rotate. Tab to the sculpture and use the left and right arrow keys to rotate by keyboard.
-- Hover or focus a spark to see its theme. Tap the sculpture to show all themes. Select a spark to open its question, then dismiss with Escape, the close button or a tap outside.
+- Hover or focus a spark to see its theme. Tap the sculpture away from the sparks to show all themes. A click within 40 CSS pixels of a spark (44 for touch) selects the nearest one. The surface keeps moving while the card stays in place. Dismiss with Escape, the close button or a tap outside.
 - Check narrow screens and reduced motion in About. Reduced motion keeps studies still and skips the transition.
 
 Manrope and Instrument Serif are served locally. Their SIL Open Font Licenses are in [docs/fonts](docs/fonts).
+
+The current design uses a light palette. The canvas reads the ink and accent variables from [style.css](docs/style.css) at load. For a future dark theme, refresh those colors when the theme changes, adapt the Field mark and browser theme color, and check particle density and card contrast on both backgrounds.
