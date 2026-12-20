@@ -325,8 +325,9 @@ function draw(progress) {
   caption.style.opacity = fade;
   caption.style.transform = 'translateY('+(direction*Math.sign(progress-.5)*(1-fade)*16)+'px)';
   group.style.opacity = fade;
-  ctx.setTransform(scale,0,0,scale,0,0);
-  ctx.clearRect(0,0,width,height);
+  ctx.resetTransform();
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.scale(canvas.width/width,canvas.height/height);
   ctx.translate(width/2,height/2);
   ctx.scale(size,size);
   const spin = direction*tau*mix;
@@ -338,7 +339,7 @@ function draw(progress) {
 
 function tick(now) {
   frame = null;
-  if (document.hidden || about.open) return;
+  if (document.hidden || about.open || !size) return;
   const dt = last ? Math.min((now-last)/1000,.08) : 0;
   if (!turn && !still.checked && !drag && last && dt<1/45) return request();
   last = now;
@@ -360,11 +361,14 @@ function request() {
   if (frame == null) frame = requestAnimationFrame(tick);
 }
 function resize() {
-  width = canvas.clientWidth;
-  height = canvas.clientHeight;
-  scale = Math.min(devicePixelRatio,2);
-  canvas.width = width*scale;
-  canvas.height = height*scale;
+  const rect = canvas.getBoundingClientRect();
+  const ratio = Math.min(devicePixelRatio,2);
+  if (width===rect.width && height===rect.height && scale===ratio) return;
+  width = rect.width;
+  height = rect.height;
+  scale = ratio;
+  canvas.width = Math.round(width*scale);
+  canvas.height = Math.round(height*scale);
   size = Math.min(width/2.68,height/2.7);
   if (selected) requestAnimationFrame(() => { if (selected) placeCard(); });
   request();
@@ -478,6 +482,8 @@ still.onchange = () => {
 };
 motion.onchange = () => { still.checked=motion.matches; still.onchange(); };
 motion.onchange();
+// The stage may change size without a window resize, including on tab restore.
+new ResizeObserver(resize).observe(canvas);
 window.addEventListener('resize',resize);
 $('#about').hidden = false;
 describe(0);

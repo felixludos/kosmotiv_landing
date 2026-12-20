@@ -11,8 +11,9 @@ Check these interactions after editing.
 - One wheel gesture, vertical swipe or Page Down moves one study. Reverse with Page Up or a swipe down. Check all three resting forms and their captions.
 - Drag sideways to rotate. Tab to the sculpture and use the left and right arrow keys to rotate by keyboard.
 - Hover or focus a spark to see its theme. Tap the sculpture away from the sparks to show all themes. A click within 40 CSS pixels of a spark (44 for touch) selects the nearest one. The surface keeps moving while the card stays in place. Dismiss with Escape, the close button or a tap outside.
+- Resize the stage without resizing the window. Verify that all three forms stay centered and the orange sparks stay on their strands.
 - Check narrow screens and reduced motion in About. Reduced motion keeps studies still and skips the transition.
 
 Manrope and Instrument Serif are served locally. Their SIL Open Font Licenses are in [docs/fonts](docs/fonts).
 
-The current design uses a light palette. The canvas reads the ink and accent variables from [style.css](docs/style.css) at load. For a future dark theme, refresh those colors when the theme changes, adapt the Field mark and browser theme color, and check particle density and card contrast on both backgrounds.
+The current design uses a light palette. The canvas reads the ink and accent variables from the inline styles in [index.html](docs/index.html) at load. Keep the layout and palette in the HTML so a missing stylesheet cannot leave an unstyled 300 × 150 canvas. For a future dark theme, refresh those colors when the theme changes, adapt the Field mark and browser theme color, and check particle density and card contrast on both backgrounds.
