@@ -50,29 +50,34 @@ h2{font:400 clamp(50px,4.8vw,82px)/1.04 Instrument,Georgia,serif;letter-spacing:
 #question{font-size:clamp(15px,1.15vw,19px);letter-spacing:-.02em}
 section{will-change:transform,opacity}
 .themes{font:inherit;letter-spacing:inherit;text-align:left;min-height:0;display:block}
-#detail{position:fixed;pointer-events:none;z-index:1;font:400 36px/1.09 Instrument,Georgia,serif;text-wrap:balance}
-#detail span{display:inline-block}
+#detail{position:fixed;pointer-events:none;z-index:1;font:400 36px/1.08 Instrument,Georgia,serif;text-wrap:balance;
+  text-align:center;color:#d83c0a;-webkit-text-stroke:.014em currentColor;
+  text-shadow:0 0 2px var(--paper),0 0 4px var(--paper),0 0 8px var(--paper),0 0 12px var(--paper)}
+#detail span{display:inline-block;position:relative}
+/* Soften only the grains immediately behind each word. */
+#detail span::before{content:"";position:absolute;inset:-.04em -.17em;background:var(--paper);
+  opacity:.82;filter:blur(.22em);border-radius:.5em;z-index:-1}
 #detail i{display:inline-block;width:0;height:0}
 #flight{position:fixed;inset:0;pointer-events:none}
-.deck.borrowed{opacity:0;pointer-events:none}
-.deck.borrowed button{pointer-events:none}
-body:not(.still) .deck{transition:opacity .32s}
-.spark{--heat:0%;color:color-mix(in srgb,var(--red) var(--heat),var(--ink));position:absolute;top:0;left:0;width:48px;height:48px;margin:-24px;isolation:isolate;
-  border-radius:50%;will-change:transform;outline-offset:-3px!important}
-.spark::before,.spark::after{content:"";position:absolute;pointer-events:none}
-.spark::before{width:11px;height:11px;background:currentColor;border-radius:50%;box-shadow:0 0 0 2px var(--paper),0 0 13px color-mix(in srgb,currentColor 22%,transparent)}
-.spark::after{width:27px;height:27px;background:currentColor;
-  clip-path:polygon(50% 0,56% 35%,63% 43%,100% 50%,63% 57%,56% 65%,50% 100%,44% 65%,37% 57%,0 50%,37% 43%,44% 35%);
-  animation:gleam 6s ease-in-out infinite;animation-delay:var(--delay)}
+.spark{position:absolute;top:0;left:0;width:48px;height:48px;margin:-24px;border-radius:50%;
+  will-change:transform,opacity;opacity:0;outline-offset:-3px!important;
+  background:radial-gradient(closest-side,var(--paper),color-mix(in srgb,var(--paper) 80%,transparent) 25%,transparent 68%);
+  filter:drop-shadow(0 0 1px var(--paper)) drop-shadow(0 0 2px var(--paper))}
+.spark::before,.spark::after{content:"";position:absolute;pointer-events:none;background:var(--red);
+  clip-path:polygon(50% 0,56% 32%,63% 43%,96% 50%,63% 57%,56% 68%,50% 100%,44% 68%,37% 57%,4% 50%,37% 43%,44% 32%)}
+.spark::before{width:26px;height:29px;animation:gleam 2.4s ease-in-out infinite;animation-delay:var(--delay)}
+.spark::after{width:9px;height:10px;left:32px;top:9px;animation:twinkle 2.4s ease-in-out infinite;animation-delay:var(--delay)}
 @keyframes gleam{
-  0%,32%,100%{transform:scale(.3) rotate(-12deg)}
-  10%{transform:scale(1.2) rotate(0)}
-  18%{transform:scale(.85) rotate(8deg)}
+  0%,100%{transform:scale(.7) rotate(-8deg)}
+  32%{transform:scale(1) rotate(4deg)}
+  46%{transform:scale(.84) rotate(1deg)}
+  60%{transform:scale(.94) rotate(3deg)}
 }
-.spark span{position:absolute;inset:7px;border-radius:50%;border:1px solid color-mix(in srgb,var(--red) 60%,transparent);transform:scale(.55);opacity:0;transition:.24s}
-.spark:is(.near,:focus-visible,[aria-expanded=true]) span{transform:scale(1);opacity:1}
-.spark:is(.near,:focus-visible,[aria-expanded=true])::after,body.still .spark::after{animation:none;transform:scale(.86)}
-.spark:focus-visible{outline-offset:0}
+@keyframes twinkle{
+  0%,22%,62%,100%{transform:scale(0)}
+  41%{transform:scale(1)}
+}
+body.still .spark::before,body.still .spark::after{animation:none}
 body.still *{transition:none!important}
 .motion{display:flex;align-items:center;gap:9px;margin-top:22px;font-size:14px;cursor:pointer}
 .motion input{accent-color:var(--ink);width:16px;height:16px;margin:0}
@@ -123,25 +128,16 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
   h2{font-size:clamp(26px,5vw,36px)}
 }
 
-@media(max-width:599px){
-  .spark::before{width:10px;height:10px}
-  .spark::after{width:24px;height:24px}
-}
-.spark em{position:absolute;bottom:calc(100% - 1px);left:50%;transform:translateX(calc(-50% + var(--shift,0px)));
-  background:var(--ink);color:var(--paper);font:500 12px/1.4 Manrope,sans-serif;letter-spacing:0;
-  white-space:nowrap;padding:6px 11px;opacity:0;transition:opacity .2s;pointer-events:none}
-.spark.lower em{top:calc(100% - 1px);bottom:auto}
-.reveal .spark em{opacity:1;pointer-events:auto}
   </style>
   <script defer src="questions.js?v=flight"></script>
-  <script defer src="lettering.js"></script>
-  <script defer src="studies.js?v=flight"></script>
+  <script defer src="lettering.js?v=stars"></script>
+  <script defer src="studies.js?v=stars"></script>
 </head>
 <body>
   <header>
     <div class="brand">
       <img src="mark.svg?v=field" alt="" width="44" height="44">
-      <h1><button class="themes" aria-description="Show or hide research themes" aria-controls="sparks" aria-pressed="false">Kosmotiv Labs</button></h1>
+      <h1><button class="themes" aria-description="Show or hide question stars" aria-controls="sparks" aria-pressed="false">Kosmotiv Labs</button></h1>
       <p class="tagline">Stubbornly opposing entropy</p>
     </div>
     <button id="about" aria-haspopup="dialog" hidden>About the lab <span aria-hidden="true">+</span></button>
@@ -154,7 +150,7 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
     <div class="deck">
       <section aria-live="polite" aria-atomic="true">
         <div class="label"><i></i>Study <span id="number">01</span><b>/</b>03</div>
-        <h2><button class="themes" aria-description="Show or hide research themes" aria-controls="sparks" aria-pressed="false">Causality</button></h2>
+        <h2><button class="themes" aria-description="Show or hide question stars" aria-controls="sparks" aria-pressed="false">Causality</button></h2>
         <p id="question">What changes when we intervene?</p>
       </section>
     </div>
@@ -168,7 +164,7 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
     <h2 id="about-title">Kosmotiv Labs</h2>
     <p>We’re an independent research lab studying how people and machines make sense of the world.</p>
     <p>Can a model predict what will happen if we change one thing? Which details can it afford to forget? How can a group make a decision without losing sight of who disagrees?</p>
-    <p class="note">These three sculptures are sketches of our questions. Scroll or swipe vertically to change studies. Drag sideways to turn the sculpture. Trace a strand to a dot and select it to reveal a question. Select either title to see the themes. Press Escape or tap away to dismiss.</p>
+    <p class="note">These three sculptures are sketches of our questions. Scroll or swipe vertically to change studies. Drag sideways to turn the sculpture. Follow the orange strands to a star, then select it to reveal a question. Select either title to show all the stars. Press Escape or tap away to dismiss.</p>
     <label class="motion"><input type="checkbox" id="still"> Reduce motion</label>
   </dialog>
 </body>

@@ -136,10 +136,6 @@ function nearest(x,y) {
 function makeSpark(item,i) {
   const button = document.createElement('button');
   button.className = 'spark';
-  const ring = document.createElement('span');
-  const label = document.createElement('em');
-  label.textContent = item.name;
-  button.append(ring,label);
   button.setAttribute('aria-label',item.name+' — '+item.question);
   button.style.setProperty('--delay',(-i*2-.45)+'s');
   button.setAttribute('aria-controls','detail');
@@ -152,9 +148,8 @@ function makeSpark(item,i) {
   return {button, anchor:nearest(...site), x:0, y:0};
 }
 
-function showNames(on) {
+function showStars(on) {
   reveal = on;
-  group.classList.toggle('reveal',on);
   titles.forEach(t=>t.setAttribute('aria-pressed',String(on)));
   request();
 }
@@ -182,7 +177,6 @@ function sparkAt(point, radius) {
 function highlight() {
   const match = pointer && !turn && !drag ? sparkAt(pointer,40) : -1;
   canvas.classList.toggle('near',match!==-1);
-  sparks.forEach((s,i)=>s.button.classList.toggle('near',i===match));
 }
 
 // Send a pair of glints out along the selected strand.
@@ -209,9 +203,16 @@ function heatAt(x,y) {
   return ease(clamp(1-(Math.hypot(pointer.x-x,pointer.y-y)-26)/radius));
 }
 
+// Both the lit ribbon and the question use these same moving points.
+function strandPoint(spark,lane,step) {
+  const anchor = (spark.anchor+lane*steps+wireCount)%wireCount;
+  return along(anchor,spark.offset+step+1.6*lane);
+}
+
 function accents(fade) {
   for (const [i,spark] of sparks.entries()) {
     const offset = 4*sin(time*.27+2*i);
+    spark.offset = offset;
     let [x,y] = along(spark.anchor,offset);
     // Edge-on views can put two distinct folds under the same fingertip.
     const clear = (x,y) => sparks.slice(0,i).every(other =>
@@ -229,34 +230,32 @@ function accents(fade) {
     spark.x = x*size+width/2;
     spark.y = y*size+height/2;
     spark.button.style.transform = 'translate3d('+spark.x+'px,'+spark.y+'px,0)';
-    spark.button.classList.toggle('lower',y>0);
-    spark.button.style.setProperty('--shift', Math.max(100-spark.x,Math.min(0,width-100-spark.x))+'px');
     const focused = spark.button===document.activeElement && spark.button.matches(':focus-visible');
-    const glow = spark===selected ? lettering.glow(time-pulseStart) : 0;
-    const heat = reveal || focused ? 1 : Math.max(glow,heatAt(spark.x,spark.y));
-    if (heat!==spark.heat) {
-      spark.heat = heat;
-      spark.button.style.setProperty('--heat',(100*heat).toFixed(1)+'%');
-    }
-    if (!pointer && !heat) continue;
+    const heat = reveal || focused ? 1 : heatAt(spark.x,spark.y);
+    // Reveal the star only on the last stretch of the much wider color field.
+    const distance = pointer ? Math.hypot(pointer.x-spark.x,pointer.y-spark.y) : Infinity;
+    const visibility = reveal || focused ? 1 : ease(clamp((92-distance)/52));
+    const remaining = selected===spark ? lettering.remaining(time-pulseStart,still.checked) : 1;
+    spark.button.style.opacity = visibility*remaining;
+    if (!remaining || (!pointer && !heat && selected!==spark)) continue;
+    const pulseHeat = selected===spark ? 1-ease(clamp((time-pulseStart)/1.2)) : 0;
     ctx.strokeStyle = accent;
     ctx.lineCap = 'round';
     for (let j=-4; j<=4; j++) {
-      const anchor = (spark.anchor+j*steps+lines*steps)%(lines*steps);
       const extent = 56 - 4*Math.abs(j);
       const shimmer = .5+.5*cos(time*1.1 - i*PI);
       ctx.lineWidth = (j===0 ? 1.55 : .86)/size;
       // Taper both ends of each small ribbon back into the black linework.
       for (let t=-extent; t<extent; t+=4) {
-        const [mx,my] = along(anchor,offset+t+2+1.6*j);
+        const [mx,my] = strandPoint(spark,j,t+2);
         const local = heatAt(mx*size+width/2,my*size+height/2);
         // Light up the whole ribbon only on the last approach to its dot.
-        const strength = Math.max(local,heat**4);
+        const strength = remaining*Math.max(local,heat**4,pulseHeat);
         if (strength<.01) continue;
         ctx.globalAlpha = fade*strength*(.76+.24*shimmer)*(1-Math.abs(j)*.19)*cos((t+2)/extent*PI/2)**2;
         ctx.beginPath();
         for (let k=t; k<=t+4; k++) {
-          const p = along(anchor,offset+k+1.6*j);
+          const p = strandPoint(spark,j,k);
           if (k===t) ctx.moveTo(...p);
           else ctx.lineTo(...p);
         }
@@ -281,7 +280,7 @@ function describe(index) {
   sparks = questions.map(makeSpark);
 }
 
-const lettering = createLettering($('#detail'),$('#flight'),$('.deck'),ink,accent);
+const lettering = createLettering($('#detail'),$('#flight'),accent,strandPoint);
 
 function closeQuestion() {
   if (!selected) return;
@@ -298,7 +297,7 @@ function openQuestion(i) {
   selected = sparks[i];
   pulseStart = time;
   selected.button.setAttribute('aria-expanded','true');
-  showNames(false);
+  showStars(false);
   lettering.start(studies[study].questions[i].question,selected);
   layoutQuestion();
   request();
@@ -312,7 +311,7 @@ function change(next) {
   if (turn || about.open || next===study || !studies[next]) return;
   closeQuestion();
   if (document.activeElement.matches('.spark')) canvas.focus({preventScroll:true});
-  showNames(false);
+  showStars(false);
   turn = {from:study, to:next, elapsed:0};
   group.inert = true;
   request();
@@ -336,7 +335,7 @@ function draw(progress) {
     .44+yaw+.22*sin(.23*time)+spin, .82+pitch+.14*sin(.31*time)+.22*sin(spin));
   weave();
   if (fade>0) accents(fade);
-  if (selected && lettering.draw(time-pulseStart,still.checked,mesh,wireCount,size)) closeQuestion();
+  if (selected && lettering.draw(time-pulseStart,still.checked,size)) closeQuestion();
 }
 
 function tick(now) {
@@ -398,7 +397,10 @@ function localPoint(e) {
 const main = $('main');
 main.onpointerdown = e => {
   if (!e.isPrimary || e.button!==0 || turn || e.target.closest('.themes')) return;
-  if (e.pointerType==='touch') pointer = null;
+  if (e.pointerType==='touch') {
+    pointer = localPoint(e);
+    request();
+  }
   const dismiss = !!selected;
   const background = e.target===canvas;
   const hit = background ? sparkAt(localPoint(e),e.pointerType==='touch' ? 44 : 40) : -1;
@@ -421,7 +423,7 @@ window.addEventListener('pointermove', e => {
   if (!drag.axis && Math.hypot(dx,dy)>8) {
     drag.axis = e.pointerType!=='mouse' && Math.abs(dy)>Math.abs(dx) ? 'swipe' : 'turn';
     closeQuestion();
-    showNames(false);
+    showStars(false);
     canvas.setPointerCapture(e.pointerId);
   }
   if (drag.axis==='turn') {
@@ -435,9 +437,10 @@ function release(e) {
   const dy=drag.y-e.clientY;
   if (e.type==='pointerup' && !drag.axis && drag.background) {
     if (drag.hit!==-1) openQuestion(drag.hit);
-    else if (!drag.dismiss) showNames(e.pointerType==='touch' && !reveal);
+    else if (!drag.dismiss) showStars(false);
   }
   if (e.type==='pointerup' && drag.axis==='swipe' && Math.abs(dy)>36) change(study+Math.sign(dy));
+  if (e.pointerType==='touch') pointer=null;
   drag=null;
   request();
 }
@@ -448,7 +451,7 @@ window.addEventListener('blur',()=>{ pointer=null; drag=null; request(); });
 
 document.addEventListener('keydown', e => {
   if (about.open || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  if (e.key==='Escape') { showNames(false); return closeQuestion(); }
+  if (e.key==='Escape') { showStars(false); return closeQuestion(); }
   if (e.key==='Home' || e.key==='End') {
     e.preventDefault();
     change(e.key==='Home' ? 0 : studies.length-1);
@@ -470,11 +473,11 @@ titles.forEach(title => {
   title.onclick = () => {
     if (turn) return;
     closeQuestion();
-    showNames(!reveal);
+    showStars(!reveal);
   };
 });
 document.fonts.ready.then(() => { layoutQuestion(); request(); });
-$('#about').onclick = () => { showNames(false); closeQuestion(); about.showModal(); };
+$('#about').onclick = () => { showStars(false); closeQuestion(); about.showModal(); };
 about.onclose = () => { last=0; request(); };
 about.onclick = e => {
   const box = about.getBoundingClientRect();
