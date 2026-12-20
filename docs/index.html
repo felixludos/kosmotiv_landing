@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kosmotiv Labs — Studies in intelligence</title>
+  <meta name="description" content="An independent research lab in Munich exploring causality, representation and collective intelligence. Three interactive studies by Kosmotiv Labs.">
+  <meta name="theme-color" content="#f8f7f2">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="studies.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="mark.svg" alt="" width="44" height="44">Kosmotiv Labs</h1>
+    <button id="about" aria-haspopup="dialog" hidden>About the lab <span aria-hidden="true">+</span></button>
+  </header>
+  <main>
+    <div class="stage">
+      <canvas tabindex="0" aria-label="Interactive particle sculpture. Drag or use the arrow keys to rotate.">A study in the motion of a cloud of particles.</canvas>
+    </div>
+    <div class="deck">
+      <section aria-live="polite" aria-atomic="true">
+        <div class="label"><i></i>Study <span id="number">01</span><b>/</b>03</div>
+        <h2>Causality</h2>
+        <p id="question">What changes when we intervene?</p>
+      </section>
+      <nav aria-label="Study controls" hidden>
+        <button id="prev" aria-label="Previous study" title="Previous study"><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button>
+        <button id="play" aria-label="Pause animation" title="Pause animation">
+          <svg viewBox="0 0 24 24"><path class="pause" d="M9 5v14m6-14v14"/><path class="resume" d="m8 5 11 7-11 7z"/></svg>
+        </button>
+        <button id="next" aria-label="Next study" title="Next study"><svg viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+      </nav>
+    </div>
+    <noscript>Kosmotiv Labs is an independent research lab in Munich studying causality, representation and collective intelligence. Enable JavaScript to explore the sculptures.</noscript>
+  </main>
+  <dialog aria-labelledby="about-title">
+    <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+    <div class="label"><i></i>Munich, Germany</div>
+    <h2 id="about-title">Kosmotiv Labs</h2>
+    <p>We’re an independent research lab studying how people and machines make sense of the world.</p>
+    <p>Can a model predict what will happen if we change one thing? Which details can it afford to forget? How can a group make a decision without losing sight of who disagrees?</p>
+    <p class="note">These three sculptures are sketches of our questions. Drag to turn them and use the controls to explore.</p>
+  </dialog>
+</body>
+</html>
