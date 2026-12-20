@@ -39,9 +39,9 @@ button:focus-visible,canvas:focus-visible{outline:2px solid var(--red);outline-o
 html,body{overflow:hidden;overscroll-behavior:none}
 main{position:fixed;inset:0;touch-action:pinch-zoom}
 .stage{position:absolute;inset:0 0 7%}
-canvas{display:block;width:100%;height:100%;cursor:grab;outline-offset:-4px!important}
-canvas.near{cursor:pointer}
-canvas:active{cursor:grabbing}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab;outline-offset:-4px!important}
+.stage canvas.near{cursor:pointer}
+.stage canvas:active{cursor:grabbing}
 .deck{bottom:clamp(28px,6vh,82px);align-items:flex-end}
 .label{display:flex;align-items:center;gap:.65em;font:12px/1.4 'Courier New',monospace;text-transform:uppercase;letter-spacing:.065em}
 .label i{display:block;background:var(--red);width:9px;height:9px;border-radius:50%;margin-right:3px}
@@ -49,11 +49,19 @@ canvas:active{cursor:grabbing}
 h2{font:400 clamp(50px,4.8vw,82px)/1.04 Instrument,Georgia,serif;letter-spacing:-.035em;margin:12px 0 7px}
 #question{font-size:clamp(15px,1.15vw,19px);letter-spacing:-.02em}
 section{will-change:transform,opacity}
-.spark{position:absolute;top:0;left:0;width:48px;height:48px;margin:-24px;isolation:isolate;
+.themes{font:inherit;letter-spacing:inherit;text-align:left;min-height:0;display:block}
+#detail{position:fixed;pointer-events:none;z-index:1;font:400 36px/1.09 Instrument,Georgia,serif;text-wrap:balance}
+#detail span{display:inline-block}
+#detail i{display:inline-block;width:0;height:0}
+#flight{position:fixed;inset:0;pointer-events:none}
+.deck.borrowed{opacity:0;pointer-events:none}
+.deck.borrowed button{pointer-events:none}
+body:not(.still) .deck{transition:opacity .32s}
+.spark{--heat:0%;color:color-mix(in srgb,var(--red) var(--heat),var(--ink));position:absolute;top:0;left:0;width:48px;height:48px;margin:-24px;isolation:isolate;
   border-radius:50%;will-change:transform;outline-offset:-3px!important}
 .spark::before,.spark::after{content:"";position:absolute;pointer-events:none}
-.spark::before{width:12px;height:12px;background:var(--red);border-radius:50%;box-shadow:0 0 0 2px var(--paper),0 0 16px color-mix(in srgb,var(--red) 27%,transparent)}
-.spark::after{width:29px;height:29px;background:var(--red);
+.spark::before{width:11px;height:11px;background:currentColor;border-radius:50%;box-shadow:0 0 0 2px var(--paper),0 0 13px color-mix(in srgb,currentColor 22%,transparent)}
+.spark::after{width:27px;height:27px;background:currentColor;
   clip-path:polygon(50% 0,56% 35%,63% 43%,100% 50%,63% 57%,56% 65%,50% 100%,44% 65%,37% 57%,0 50%,37% 43%,44% 35%);
   animation:gleam 6s ease-in-out infinite;animation-delay:var(--delay)}
 @keyframes gleam{
@@ -65,15 +73,6 @@ section{will-change:transform,opacity}
 .spark:is(.near,:focus-visible,[aria-expanded=true]) span{transform:scale(1);opacity:1}
 .spark:is(.near,:focus-visible,[aria-expanded=true])::after,body.still .spark::after{animation:none;transform:scale(.86)}
 .spark:focus-visible{outline-offset:0}
-#card{position:fixed;z-index:2;width:min(338px,calc(100% - 32px));padding:25px 26px 26px;
-  max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;
-  background:var(--paper);border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:0 12px 42px #21160718}
-#card button{position:absolute;top:9px;right:9px;width:44px;font:24px/1 Arial}
-#card button:hover{color:var(--red)}
-#card .label{font-size:11px;padding-right:25px}
-#card .label i{width:7px;height:7px}
-h3{font:400 34px/1.06 Instrument,Georgia,serif;letter-spacing:-.02em;margin:19px 0 14px}
-#example{font-size:14px;letter-spacing:-.01em;line-height:1.55}
 body.still *{transition:none!important}
 .motion{display:flex;align-items:center;gap:9px;margin-top:22px;font-size:14px;cursor:pointer}
 .motion input{accent-color:var(--ink);width:16px;height:16px;margin:0}
@@ -127,28 +126,22 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
 @media(max-width:599px){
   .spark::before{width:10px;height:10px}
   .spark::after{width:24px;height:24px}
-  #card{padding:21px 22px 22px}
-  h3{font-size:30px}
-  #card button{top:6px;right:6px}
 }
 .spark em{position:absolute;bottom:calc(100% - 1px);left:50%;transform:translateX(calc(-50% + var(--shift,0px)));
   background:var(--ink);color:var(--paper);font:500 12px/1.4 Manrope,sans-serif;letter-spacing:0;
   white-space:nowrap;padding:6px 11px;opacity:0;transition:opacity .2s;pointer-events:none}
 .spark.lower em{top:calc(100% - 1px);bottom:auto}
 .reveal .spark em{opacity:1;pointer-events:auto}
-.spark:focus-visible:not([aria-expanded=true]) em{opacity:1}
-@media(hover:hover){
-  .spark.near:not([aria-expanded=true]) em{opacity:1}
-}
   </style>
-  <script defer src="questions.js"></script>
-  <script defer src="studies.js?v=resize-1"></script>
+  <script defer src="questions.js?v=flight"></script>
+  <script defer src="lettering.js"></script>
+  <script defer src="studies.js?v=flight"></script>
 </head>
 <body>
   <header>
     <div class="brand">
       <img src="mark.svg?v=field" alt="" width="44" height="44">
-      <h1>Kosmotiv Labs</h1>
+      <h1><button class="themes" aria-description="Show or hide research themes" aria-controls="sparks" aria-pressed="false">Kosmotiv Labs</button></h1>
       <p class="tagline">Stubbornly opposing entropy</p>
     </div>
     <button id="about" aria-haspopup="dialog" hidden>About the lab <span aria-hidden="true">+</span></button>
@@ -161,25 +154,21 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
     <div class="deck">
       <section aria-live="polite" aria-atomic="true">
         <div class="label"><i></i>Study <span id="number">01</span><b>/</b>03</div>
-        <h2>Causality</h2>
+        <h2><button class="themes" aria-description="Show or hide research themes" aria-controls="sparks" aria-pressed="false">Causality</button></h2>
         <p id="question">What changes when we intervene?</p>
       </section>
     </div>
     <noscript>Kosmotiv Labs is an independent research lab in Munich studying causality, representation and collective intelligence. Enable JavaScript to explore the sculptures.</noscript>
   </main>
-  <aside id="card" hidden aria-labelledby="detail">
-    <button aria-label="Close question">×</button>
-    <div class="label"><i></i><span id="topic"></span></div>
-    <h3 id="detail"></h3>
-    <p id="example"></p>
-  </aside>
+  <canvas id="flight" aria-hidden="true" hidden></canvas>
+  <p id="detail" role="status" aria-atomic="true"></p>
   <dialog aria-labelledby="about-title">
     <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
     <div class="label"><i></i>Munich, Germany</div>
     <h2 id="about-title">Kosmotiv Labs</h2>
     <p>We’re an independent research lab studying how people and machines make sense of the world.</p>
     <p>Can a model predict what will happen if we change one thing? Which details can it afford to forget? How can a group make a decision without losing sight of who disagrees?</p>
-    <p class="note">These three sculptures are sketches of our questions. Scroll or swipe vertically to change studies. Drag sideways to turn the sculpture. Select a spark to open a question. Tap the sculpture to reveal the themes.</p>
+    <p class="note">These three sculptures are sketches of our questions. Scroll or swipe vertically to change studies. Drag sideways to turn the sculpture. Trace a strand to a dot and select it to reveal a question. Select either title to see the themes. Press Escape or tap away to dismiss.</p>
     <label class="motion"><input type="checkbox" id="still"> Reduce motion</label>
   </dialog>
 </body>

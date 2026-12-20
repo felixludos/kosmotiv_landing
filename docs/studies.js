@@ -1,10 +1,10 @@
 'use strict';
 
 const $ = selector => document.querySelector(selector);
-const canvas = $('canvas');
+const canvas = $('.stage canvas');
 const ctx = canvas.getContext('2d');
 const about = $('dialog');
-const card = $('#card');
+const titles = document.querySelectorAll('.themes');
 const still = $('#still');
 const caption = $('section');
 const palette = getComputedStyle(document.documentElement);
@@ -142,9 +142,10 @@ function makeSpark(item,i) {
   button.append(ring,label);
   button.setAttribute('aria-label',item.name+' — '+item.question);
   button.style.setProperty('--delay',(-i*2-.45)+'s');
-  button.setAttribute('aria-controls','card');
+  button.setAttribute('aria-controls','detail');
   button.setAttribute('aria-expanded','false');
-  button.onclick = () => openCard(i);
+  button.onclick = () => openQuestion(i);
+  button.onfocus = button.onblur = () => request();
   group.append(button);
   const angle = tau*i/studies[study].questions.length;
   const site = sites[study][i] || [.65*cos(angle),.65*sin(angle)];
@@ -154,6 +155,7 @@ function makeSpark(item,i) {
 function showNames(on) {
   reveal = on;
   group.classList.toggle('reveal',on);
+  titles.forEach(t=>t.setAttribute('aria-pressed',String(on)));
   request();
 }
 
@@ -200,6 +202,13 @@ function pulse(anchor,offset,age) {
   }
 }
 
+// Use screen distance so even a folded strand can be followed across the surface.
+function heatAt(x,y) {
+  if (!pointer) return 0;
+  const radius = Math.max(105,Math.min(230,size*.72));
+  return ease(clamp(1-(Math.hypot(pointer.x-x,pointer.y-y)-26)/radius));
+}
+
 function accents(fade) {
   for (const [i,spark] of sparks.entries()) {
     const offset = 4*sin(time*.27+2*i);
@@ -222,16 +231,29 @@ function accents(fade) {
     spark.button.style.transform = 'translate3d('+spark.x+'px,'+spark.y+'px,0)';
     spark.button.classList.toggle('lower',y>0);
     spark.button.style.setProperty('--shift', Math.max(100-spark.x,Math.min(0,width-100-spark.x))+'px');
+    const focused = spark.button===document.activeElement && spark.button.matches(':focus-visible');
+    const glow = spark===selected ? lettering.glow(time-pulseStart) : 0;
+    const heat = reveal || focused ? 1 : Math.max(glow,heatAt(spark.x,spark.y));
+    if (heat!==spark.heat) {
+      spark.heat = heat;
+      spark.button.style.setProperty('--heat',(100*heat).toFixed(1)+'%');
+    }
+    if (!pointer && !heat) continue;
     ctx.strokeStyle = accent;
     ctx.lineCap = 'round';
     for (let j=-4; j<=4; j++) {
       const anchor = (spark.anchor+j*steps+lines*steps)%(lines*steps);
-      const extent = 40 - 4*Math.abs(j);
-      const glow = .5+.5*cos(time*1.1 - i*PI);
+      const extent = 56 - 4*Math.abs(j);
+      const shimmer = .5+.5*cos(time*1.1 - i*PI);
       ctx.lineWidth = (j===0 ? 1.55 : .86)/size;
       // Taper both ends of each small ribbon back into the black linework.
       for (let t=-extent; t<extent; t+=4) {
-        ctx.globalAlpha = fade*(.62+.38*glow)*(1-Math.abs(j)*.19)*cos((t+2)/extent*PI/2)**2;
+        const [mx,my] = along(anchor,offset+t+2+1.6*j);
+        const local = heatAt(mx*size+width/2,my*size+height/2);
+        // Light up the whole ribbon only on the last approach to its dot.
+        const strength = Math.max(local,heat**4);
+        if (strength<.01) continue;
+        ctx.globalAlpha = fade*strength*(.76+.24*shimmer)*(1-Math.abs(j)*.19)*cos((t+2)/extent*PI/2)**2;
         ctx.beginPath();
         for (let k=t; k<=t+4; k++) {
           const p = along(anchor,offset+k+1.6*j);
@@ -251,7 +273,7 @@ function describe(index) {
   study = index;
   const {title, subtitle, questions} = studies[study];
   $('#number').textContent = '0'+(study+1);
-  $('section h2').textContent = title;
+  $('section .themes').textContent = title;
   $('#question').textContent = subtitle;
   group.replaceChildren();
   // Choose anchors on the settled sculpture, never on a half-turned frame.
@@ -259,57 +281,36 @@ function describe(index) {
   sparks = questions.map(makeSpark);
 }
 
-function placeCard() {
-  const box = selected.button.getBoundingClientRect();
-  const cx=box.left+box.width/2, cy=box.top+box.height/2;
-  const w=card.offsetWidth, h=card.offsetHeight;
-  const roomRight = cx+34+w <= innerWidth-16;
-  const roomLeft = cx-34-w >= 16;
-  const alignRight = roomRight && (!roomLeft || cx>=innerWidth/2);
-  let left = alignRight ? cx+34 : cx-34-w;
-  let top = cy-h/2;
-  if (!roomRight && !roomLeft) {
-    left = (innerWidth-w)/2;
-    top = cy<innerHeight/2 ? cy+32 : cy-32-h;
-  }
-  card.style.left = Math.max(16, left)+'px';
-  const headerBottom = $('header').getBoundingClientRect().bottom+10;
-  const minTop = Math.max(16,Math.min(headerBottom,innerHeight-h-16));
-  card.style.top = Math.max(minTop,Math.min(top,innerHeight-16-h))+'px';
-  card.style.transformOrigin = (cx-card.offsetLeft)+'px '+(cy-card.offsetTop)+'px';
-}
+const lettering = createLettering($('#detail'),$('#flight'),$('.deck'),ink,accent);
 
-function closeCard(restore=false) {
+function closeQuestion() {
   if (!selected) return;
   selected.button.setAttribute('aria-expanded','false');
-  if (restore) selected.button.focus({preventScroll:true});
   selected = null;
-  card.hidden = true;
+  lettering.clear();
   request();
 }
 
-function openCard(i) {
+function openQuestion(i) {
   if (turn) return;
-  if (selected===sparks[i]) return closeCard(true);
-  closeCard();
+  if (selected===sparks[i]) return closeQuestion();
+  closeQuestion();
   selected = sparks[i];
   pulseStart = time;
   selected.button.setAttribute('aria-expanded','true');
   showNames(false);
-  const {name,question,example} = studies[study].questions[i];
-  $('#topic').textContent = name;
-  $('#detail').textContent = question;
-  $('#example').textContent = example;
-  card.hidden = false;
-  placeCard();
-  card.querySelector('button').focus({preventScroll:true});
-  if (!still.checked) card.animate([{opacity:0,transform:'scale(.88)'},{opacity:1,transform:'scale(1)'}],
-    {duration:330,easing:'cubic-bezier(.18,.75,.22,1)'});
+  lettering.start(studies[study].questions[i].question,selected);
+  layoutQuestion();
+  request();
+}
+
+function layoutQuestion() {
+  if (selected && size) lettering.layout(canvas.getBoundingClientRect(),size);
 }
 
 function change(next) {
   if (turn || about.open || next===study || !studies[next]) return;
-  closeCard();
+  closeQuestion();
   if (document.activeElement.matches('.spark')) canvas.focus({preventScroll:true});
   showNames(false);
   turn = {from:study, to:next, elapsed:0};
@@ -335,6 +336,7 @@ function draw(progress) {
     .44+yaw+.22*sin(.23*time)+spin, .82+pitch+.14*sin(.31*time)+.22*sin(spin));
   weave();
   if (fade>0) accents(fade);
+  if (selected && lettering.draw(time-pulseStart,still.checked,mesh,wireCount,size)) closeQuestion();
 }
 
 function tick(now) {
@@ -370,14 +372,14 @@ function resize() {
   canvas.width = Math.round(width*scale);
   canvas.height = Math.round(height*scale);
   size = Math.min(width/2.68,height/2.7);
-  if (selected) requestAnimationFrame(() => { if (selected) placeCard(); });
+  layoutQuestion();
   request();
 }
 
 // A wheel burst, including its inertial tail, advances at most one study.
 let wheelDistance = 0, wheelUsed = false, wheelAt = -Infinity;
 window.addEventListener('wheel', e => {
-  if (about.open || e.ctrlKey || e.target.closest('#card') || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
+  if (about.open || e.ctrlKey || Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
   e.preventDefault();
   if (e.timeStamp-wheelAt>180) { wheelUsed=false; wheelDistance=0; }
   wheelAt=e.timeStamp;
@@ -395,29 +397,30 @@ function localPoint(e) {
 }
 const main = $('main');
 main.onpointerdown = e => {
-  if (!e.isPrimary || e.button!==0 || turn) return;
+  if (!e.isPrimary || e.button!==0 || turn || e.target.closest('.themes')) return;
+  if (e.pointerType==='touch') pointer = null;
   const dismiss = !!selected;
   const background = e.target===canvas;
   const hit = background ? sparkAt(localPoint(e),e.pointerType==='touch' ? 44 : 40) : -1;
-  // A synthetic mouse press after a tap would move focus back off the card.
   if (hit!==-1) e.preventDefault();
   const button = e.target.closest('.spark');
-  if (hit===-1 && !button) closeCard();
+  if (hit===-1 && !button) closeQuestion();
   // Keep the intended target even if it drifts away before release.
   if (background || button) (button || canvas).setPointerCapture(e.pointerId);
   drag = {id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,axis:null,dismiss,background,hit};
 };
 window.addEventListener('pointermove', e => {
   if (!e.isPrimary || about.open) return;
-  if (e.pointerType==='mouse') {
+  if (e.pointerType!=='touch') {
     pointer = localPoint(e);
     highlight();
+    if (still.checked) request();
   }
   if (!drag || drag.id!==e.pointerId || turn) return;
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
   if (!drag.axis && Math.hypot(dx,dy)>8) {
     drag.axis = e.pointerType!=='mouse' && Math.abs(dy)>Math.abs(dx) ? 'swipe' : 'turn';
-    closeCard();
+    closeQuestion();
     showNames(false);
     canvas.setPointerCapture(e.pointerId);
   }
@@ -431,8 +434,8 @@ function release(e) {
   if (drag?.id!==e.pointerId) return;
   const dy=drag.y-e.clientY;
   if (e.type==='pointerup' && !drag.axis && drag.background) {
-    if (drag.hit!==-1) openCard(drag.hit);
-    else if (!drag.dismiss) showNames(!reveal);
+    if (drag.hit!==-1) openQuestion(drag.hit);
+    else if (!drag.dismiss) showNames(e.pointerType==='touch' && !reveal);
   }
   if (e.type==='pointerup' && drag.axis==='swipe' && Math.abs(dy)>36) change(study+Math.sign(dy));
   drag=null;
@@ -445,7 +448,7 @@ window.addEventListener('blur',()=>{ pointer=null; drag=null; request(); });
 
 document.addEventListener('keydown', e => {
   if (about.open || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  if (e.key==='Escape') { showNames(false); return closeCard(true); }
+  if (e.key==='Escape') { showNames(false); return closeQuestion(); }
   if (e.key==='Home' || e.key==='End') {
     e.preventDefault();
     change(e.key==='Home' ? 0 : studies.length-1);
@@ -457,18 +460,21 @@ document.addEventListener('keydown', e => {
     request();
     return;
   }
-  if (e.target.closest('#card') && card.scrollHeight>card.clientHeight) return;
   const directions = {ArrowUp:-1,PageUp:-1,ArrowDown:1,PageDown:1};
   if (e.key===' ' && !e.target.closest('button')) directions[' ']=1;
   if (!Object.hasOwn(directions,e.key)) return;
   e.preventDefault();
   if (!e.repeat) change(study+directions[e.key]);
 });
-card.querySelector('button').onclick = () => closeCard(true);
-document.addEventListener('focusin',e=>{
-  if (selected && !e.target.closest('#card,.spark')) closeCard();
+titles.forEach(title => {
+  title.onclick = () => {
+    if (turn) return;
+    closeQuestion();
+    showNames(!reveal);
+  };
 });
-$('#about').onclick = () => { showNames(false); closeCard(); about.showModal(); };
+document.fonts.ready.then(() => { layoutQuestion(); request(); });
+$('#about').onclick = () => { showNames(false); closeQuestion(); about.showModal(); };
 about.onclose = () => { last=0; request(); };
 about.onclick = e => {
   const box = about.getBoundingClientRect();
