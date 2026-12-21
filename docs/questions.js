@@ -22,7 +22,7 @@ const studies = [
   },
   {
     title: 'Reasoning',
-    subtitle: 'How do we utilize what we know?',
+    subtitle: 'How do we use what we know?',
     questions: [
       {
         name: 'Inference',
@@ -44,7 +44,7 @@ const studies = [
     questions: [
       {
         name: 'Narratives',
-        question: 'In what ways do narratives shape decisions?'
+        question: 'How do narratives shape decisions?'
       },
       {
         name: 'Power',
