@@ -40,7 +40,7 @@ const studies = [
   },
   {
     title: 'Agency',
-    subtitle: 'How do we make things happen?',
+    subtitle: 'How do we shape the world?',
     questions: [
       {
         name: 'Narratives',
