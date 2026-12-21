@@ -23,6 +23,7 @@ const clamp = x => Math.max(0, Math.min(1, x));
 const ease = x => x*x*(3-2*x);
 let study = 0, turn = null, time = 0;
 let sparks = [], reveal = false, pulseStart = 0;
+let hoveredQuestion = null;
 let yaw = 0, pitch = 0, drag = null, pointer = null, selected = null;
 let width, height, size, scale, frame, last = 0;
 
@@ -150,7 +151,7 @@ function makeSpark(item,i) {
   group.append(button);
   const angle = tau*i/studies[study].questions.length;
   const site = sites[study][i] || [.65*cos(angle),.65*sin(angle)];
-  return {button, anchor:nearest(...site), x:0, y:0};
+  return {button, anchor:nearest(...site), x:0, y:0, preview:0};
 }
 
 function showStars(on) {
@@ -161,9 +162,7 @@ function showStars(on) {
 
 function showQuestions(on) {
   if (on === !questions.hidden) return;
-  if (!on && questions.contains(document.activeElement)) {
-    $('h2 button').focus({preventScroll:true});
-  }
+  if (!on) hoveredQuestion = null;
   questions.hidden = !on;
   questionToggles.forEach(t=>t.setAttribute('aria-expanded',String(on)));
   request();
@@ -300,7 +299,7 @@ function drawGlint(spark,phase,tilt) {
   ctx.restore();
 }
 
-function accents(fade) {
+function accents(fade,dt) {
   for (const [i,spark] of sparks.entries()) {
     const offset = 4*sin(time*.27+2*i);
     spark.offset = offset;
@@ -321,16 +320,19 @@ function accents(fade) {
     spark.x = x*size+width/2;
     spark.y = y*size+height/2;
     spark.button.style.transform = 'translate3d('+spark.x+'px,'+spark.y+'px,0)';
-    const focused = spark.button.matches(':focus-visible') ||
-      (!questions.hidden && questions.children[i].firstChild.matches(':hover,:focus-visible'));
+    // Each strand keeps its own progress so adjacent previews can crossfade.
+    const hovered = hoveredQuestion === questions.children[i];
+    spark.preview = still.checked ? Number(hovered) : clamp(spark.preview + (hovered ? dt/.28 : -dt/.38));
+    const preview = ease(spark.preview);
+    const focused = spark.button.matches(':focus-visible');
     const heat = reveal || focused ? 1 : heatAt(spark.x,spark.y);
     // Reveal the star only on the last stretch of the much wider color field.
     const distance = pointer ? Math.hypot(pointer.x-spark.x,pointer.y-spark.y) : Infinity;
-    const visibility = reveal || focused ? 1 : ease(clamp((92-distance)/52));
+    const visibility = reveal || focused ? 1 : Math.max(preview,ease(clamp((92-distance)/52)));
     spark.visibility = visibility;
     const remaining = selected===spark ? lettering.remaining() : 1;
     spark.button.style.opacity = visibility*remaining;
-    if (!remaining || (!pointer && !heat && selected!==spark)) continue;
+    if (!remaining || (!pointer && !heat && !preview && selected!==spark)) continue;
     const pulseHeat = selected===spark ? 1-ease(clamp((time-pulseStart)/1.2)) : 0;
     ctx.strokeStyle = accent;
     ctx.lineCap = 'round';
@@ -343,7 +345,7 @@ function accents(fade) {
         const [mx,my] = strandPoint(spark,j,t+2);
         const local = heatAt(mx*size+width/2,my*size+height/2);
         // Light up the whole ribbon only on the last approach to its dot.
-        const strength = remaining*Math.max(local,heat**4,pulseHeat);
+        const strength = remaining*Math.max(local,heat**4,preview,pulseHeat);
         if (strength<.01) continue;
         ctx.globalAlpha = fade*strength*(.76+.24*shimmer)*(1-Math.abs(j)*.19)*cos((t+2)/extent*PI/2)**2;
         ctx.beginPath();
@@ -372,13 +374,10 @@ function describe(index) {
   $('section .themes').textContent = title;
   $('#question').textContent = subtitle;
   questions.setAttribute('aria-label',title+' questions');
-  questions.replaceChildren(...items.map((item,i)=>{
+  hoveredQuestion = null;
+  questions.replaceChildren(...items.map(item=>{
     const row = document.createElement('li');
-    const button = document.createElement('button');
-    button.textContent = item.question;
-    button.onclick = () => openQuestion(i);
-    button.onfocus = button.onblur = () => request();
-    row.append(button);
+    row.textContent = item.question;
     return row;
   }));
   group.replaceChildren();
@@ -432,7 +431,6 @@ function change(next) {
   if (turn || about.open || to===study) return;
   closeQuestion();
   if (document.activeElement.matches('.spark')) canvas.focus({preventScroll:true});
-  if (questions.contains(document.activeElement)) cycle.focus({preventScroll:true});
   showStars(false);
   // Keep the requested step so crossing the seam never reverses the spin.
   turn = {from:study, to, step:next-study, elapsed:0};
@@ -460,7 +458,7 @@ function draw(progress,dt=0) {
     .44+yaw+.22*sin(.23*time)+spin, .82+pitch+.14*sin(.31*time)+.22*sin(spin));
   weave();
   if (selected && lettering.draw(dt,still.checked,size)) finishQuestion();
-  if (fade>0) accents(fade);
+  if (fade>0) accents(fade,dt);
 }
 
 function tick(now) {
@@ -521,12 +519,19 @@ function localPoint(e) {
   return {x:(e.clientX-rect.left)*width/rect.width,y:(e.clientY-rect.top)*height/rect.height};
 }
 const main = $('main');
+questions.onpointerover = e => {
+  if (e.pointerType==='touch') return;
+  hoveredQuestion = e.target;
+  pointer = null;
+  request();
+};
+questions.onpointerleave = () => { hoveredQuestion=null; request(); };
 main.onpointerdown = e => {
   if (!e.isPrimary || e.button!==0 || turn) return;
   const control = e.target.closest('.deck button');
-  if (control && e.pointerType!=='touch') return;
+  if ((control || questions.contains(e.target)) && e.pointerType!=='touch') return;
   if (e.pointerType==='touch') {
-    pointer = localPoint(e);
+    pointer = questions.contains(e.target) ? null : localPoint(e);
     request();
   }
   const dismiss = !!selected;
@@ -542,7 +547,7 @@ main.onpointerdown = e => {
 window.addEventListener('pointermove', e => {
   if (!e.isPrimary || about.open) return;
   if (e.pointerType!=='touch') {
-    pointer = localPoint(e);
+    pointer = questions.contains(e.target) ? null : localPoint(e);
     highlight();
     if (still.checked) request();
   }
@@ -566,7 +571,7 @@ function release(e) {
   if (e.type==='pointerup' && !drag.axis) {
     if (drag.control) drag.control.click();
     else if (drag.hit!==-1) openQuestion(drag.hit);
-    else if (!e.target.closest?.('.spark')) {
+    else if (!e.target.closest?.('.spark, #questions')) {
       showQuestions(false);
       if (drag.background && !drag.dismiss) showStars(false);
     }
