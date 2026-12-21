@@ -211,41 +211,44 @@ function strandPoint(spark,lane,step) {
 
 // A quick catch of light, then a slower fade. Draw at the moving hit target
 // in CSS pixels so the glint stays fine even on a large sculpture.
-let glintAt = 3, glintIndex = 0;
+const glintDelay = 2, glintRise = .23, glintFade = .92;
+let glintAt = glintDelay, glintIndex = 0;
 function glimmer(busy) {
   if (busy || turn || drag || selected || still.checked || about.open || !sparks.length) {
-    glintAt = Math.max(glintAt,time+3);
+    glintAt = Math.max(glintAt,time+glintDelay);
     return;
   }
   const age = time-glintAt;
   if (age<0) return;
-  if (age>=.9) {
+  if (age>=glintRise+glintFade) {
     glintIndex = (glintIndex+1)%sparks.length;
-    glintAt = time+4.4+Math.random()*2.2;
+    glintAt = time+2.65+Math.random()*1.4;
     return;
   }
   const spark = sparks[glintIndex];
-  const light = ease(clamp(age/.23)) * ease(clamp((.9-age)/.67));
-  const radius = 5+light*14;
+  const light = ease(clamp(age/glintRise)) * ease(clamp(1-(age-glintRise)/glintFade));
+  const radius = 3+light*11;
   ctx.save();
   ctx.scale(1/size,1/size);
   ctx.translate(spark.x-width/2,spark.y-height/2);
   ctx.rotate(-.24+.52*age);
   ctx.globalAlpha = light;
-  // A soft rim keeps the white centre visible across gaps in the grain.
+  // Lift just the grain around the core so the ink reads on dark folds.
   const halo = ctx.createRadialGradient(0,0,0,0,0,radius);
-  halo.addColorStop(0,'#fffef2');
-  halo.addColorStop(.28,'#fffdf78c');
-  halo.addColorStop(.48,'#29262143');
-  halo.addColorStop(1,'#29262100');
+  halo.addColorStop(0,'#f8f7f2');
+  halo.addColorStop(.35,'#f8f7f2d9');
+  halo.addColorStop(1,'#f8f7f200');
   ctx.fillStyle = halo;
   ctx.fillRect(-radius,-radius,2*radius,2*radius);
-  ctx.scale(radius*.82,radius);
-  ctx.fillStyle = '#fffefa';
+  const ray = 6+light*18;
+  ctx.scale(ray*.8,ray);
+  ctx.fillStyle = ink;
   ctx.beginPath();
   ctx.moveTo(0,-1);
   for (let i=0;i<4;i++) {
-    ctx.bezierCurveTo(.055,-.13,.13,-.055,1,0);
+    ctx.lineTo(.032,-.29);
+    ctx.quadraticCurveTo(.046,-.046,.29,-.032);
+    ctx.lineTo(1,0);
     ctx.rotate(PI/2);
   }
   ctx.fill();
@@ -253,12 +256,12 @@ function glimmer(busy) {
   const facet = sin(PI*clamp((age-.08)/.54));
   ctx.rotate(PI/4);
   ctx.globalAlpha = .8*light*facet;
-  ctx.lineWidth = .045;
+  ctx.lineWidth = .032;
   ctx.beginPath();
-  ctx.moveTo(-.64*facet,0);
-  ctx.lineTo(.64*facet,0);
-  ctx.moveTo(0,-.64*facet);
-  ctx.lineTo(0,.64*facet);
+  ctx.moveTo(-.42*facet,0);
+  ctx.lineTo(.42*facet,0);
+  ctx.moveTo(0,-.42*facet);
+  ctx.lineTo(0,.42*facet);
   ctx.strokeStyle = ctx.fillStyle;
   ctx.stroke();
   ctx.restore();
@@ -337,7 +340,7 @@ function describe(index) {
   project(shapes[index],shapes[index],0,.44,.82);
   sparks = questions.map(makeSpark);
   glintIndex = 0;
-  glintAt = time+3;
+  glintAt = time+glintDelay;
 }
 
 const lettering = createLettering($('#detail'),$('#flight'),accent,strandPoint);
@@ -549,7 +552,7 @@ titles.forEach(title => {
 });
 document.fonts.ready.then(() => { layoutQuestion(); request(); });
 $('#about').onclick = () => { showStars(false); closeQuestion(); about.showModal(); };
-about.onclose = () => { last=0; glintAt=time+3; request(); };
+about.onclose = () => { last=0; glintAt=time+glintDelay; request(); };
 about.onclick = e => {
   const box = about.getBoundingClientRect();
   if (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) about.close();
