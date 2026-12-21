@@ -45,10 +45,12 @@ main{position:fixed;inset:0;touch-action:pinch-zoom}
 .deck{bottom:clamp(28px,6vh,82px);align-items:flex-end}
 .label{display:flex;align-items:center;gap:.65em;font:12px/1.4 'Courier New',monospace;text-transform:uppercase;letter-spacing:.065em}
 .label i{display:block;background:var(--red);width:9px;height:9px;border-radius:50%;margin-right:3px}
-.label b{font-weight:400;opacity:.5}
+#cycle{min-height:40px;margin:-10px 0 -6px;gap:10px}
+#cycle svg{width:26px;height:26px}
+#cycle:hover,#cycle:focus-visible{color:var(--red)}
 h2{font:400 clamp(50px,4.8vw,82px)/1.04 Instrument,Georgia,serif;letter-spacing:-.035em;margin:12px 0 7px}
 #question{font-size:clamp(15px,1.15vw,19px);letter-spacing:-.02em}
-section{will-change:transform,opacity}
+.theme-copy{display:flow-root;will-change:transform,opacity}
 .themes{font:inherit;letter-spacing:inherit;text-align:left;min-height:0;display:block}
 #detail{position:fixed;pointer-events:none;z-index:1;font:400 36px/1.08 Instrument,Georgia,serif;text-wrap:balance;
   text-align:center;color:#c73506;-webkit-text-stroke:.014em currentColor;
@@ -132,7 +134,7 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
   </style>
   <script defer src="questions.js?v=agency"></script>
   <script defer src="lettering.js?v=dissolve"></script>
-  <script defer src="studies.js?v=ink"></script>
+  <script defer src="studies.js?v=cycle"></script>
 </head>
 <body>
   <header>
@@ -145,14 +147,23 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
   </header>
   <main>
     <div class="stage">
-      <canvas tabindex="0" aria-label="Interactive particle sculpture. Scroll to change theme. Drag sideways or use the left and right arrow keys to rotate.">A cloud of points crossed by orange strands.</canvas>
+      <canvas tabindex="0" aria-label="Interactive particle sculpture. Scroll in either direction to cycle through themes. Drag sideways or use the left and right arrow keys to rotate.">A cloud of points crossed by orange strands.</canvas>
       <div id="sparks" role="group" aria-label="Research questions"></div>
     </div>
     <div class="deck">
-      <section aria-live="polite" aria-atomic="true">
-        <div class="label"><i></i>Theme <span id="number">01</span><b>/</b>03</div>
-        <h2><button class="themes" aria-description="Show or hide question stars" aria-controls="sparks" aria-pressed="false">Structure</button></h2>
-        <p id="question">How does the world become intelligible?</p>
+      <section>
+        <button id="cycle" class="label" aria-label="Theme — go to next theme">
+          <svg viewBox="-14 -14 28 28" aria-hidden="true" fill="currentColor">
+            <circle r="10" fill="none" stroke="currentColor" stroke-opacity=".45"/>
+            <circle cy="-10" r="2"/><circle cx="8.66" cy="5" r="2"/><circle cx="-8.66" cy="5" r="2"/>
+            <g id="marker"><circle cy="-10" r="3.9" fill="var(--red)" stroke="var(--paper)" stroke-width="1"/></g>
+          </svg>
+          Theme
+        </button>
+        <div class="theme-copy" aria-live="polite" aria-atomic="true">
+          <h2><button class="themes" aria-description="Show or hide question stars" aria-controls="sparks" aria-pressed="false">Structure</button></h2>
+          <p id="question">How does the world become intelligible?</p>
+        </div>
       </section>
     </div>
     <noscript>Kosmotiv Labs is an independent research lab in Munich studying structure, reasoning and agency. Enable JavaScript to explore the sculptures.</noscript>

@@ -9,7 +9,7 @@ Edit [questions.js](docs/questions.js) to change the titles and subtitles or add
 Check these interactions after editing.
 
 - Leave the page idle. A fine black glint should visit one selectable star at a time, first after about two seconds and then every four to five seconds. Check that it stays quiet while questions or orange stars are visible and in reduced motion.
-- One wheel gesture, vertical swipe or Page Down moves one study. Reverse with Page Up or a swipe down. Check all three resting forms and their captions.
+- One wheel gesture, vertical swipe or Page Down moves one theme. Reverse with Page Up or a swipe down. Check that Agency wraps to Structure and back. The red point on the ring should travel one stop in the same direction. Click the Theme ring to advance.
 - Drag sideways to rotate. Tab to the sculpture and use the left and right arrow keys to rotate by keyboard.
 - Move the pointer across a strand. The orange should follow it. Approach the hidden star to make it sparkle. Both stars and strands disappear when the pointer leaves. Click or tap either title to toggle all the stars. No floating labels should appear.
 - A click within 40 CSS pixels of a spark (44 for touch) selects the nearest one. Particles gather into a question, hold for eight seconds and return to the moving surface. Escape, a click away or a study change sends the particles back early, even during assembly. Selecting another star lets the first question dissolve before the next one forms. Keyboard focus also reveals a star and its strand. Enter or Space selects it.

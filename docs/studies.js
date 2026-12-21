@@ -6,7 +6,9 @@ const ctx = canvas.getContext('2d');
 const about = $('dialog');
 const titles = document.querySelectorAll('.themes');
 const still = $('#still');
-const caption = $('section');
+const caption = $('.theme-copy');
+const cycle = $('#cycle');
+const marker = $('#marker');
 const palette = getComputedStyle(document.documentElement);
 const ink = palette.getPropertyValue('--ink').trim();
 const accent = palette.getPropertyValue('--red').trim();
@@ -329,10 +331,13 @@ function accents(fade) {
   highlight();
 }
 
+function positionMarker(index) {
+  marker.setAttribute('transform','rotate('+(index*360/studies.length)+')');
+}
+
 function describe(index) {
   study = index;
   const {title, subtitle, questions} = studies[study];
-  $('#number').textContent = '0'+(study+1);
   $('section .themes').textContent = title;
   $('#question').textContent = subtitle;
   group.replaceChildren();
@@ -382,19 +387,22 @@ function layoutQuestion() {
 }
 
 function change(next) {
-  if (turn || about.open || next===study || !studies[next]) return;
+  const to = (next+studies.length)%studies.length;
+  if (turn || about.open || to===study) return;
   closeQuestion();
   if (document.activeElement.matches('.spark')) canvas.focus({preventScroll:true});
   showStars(false);
-  turn = {from:study, to:next, elapsed:0};
+  // Keep the requested step so crossing the seam never reverses the spin.
+  turn = {from:study, to, step:next-study, elapsed:0};
   group.inert = true;
   request();
 }
 
 function draw(progress,dt=0) {
   const mix = ease(progress);
-  const direction = turn ? Math.sign(turn.to-turn.from) : 0;
+  const direction = turn ? Math.sign(turn.step) : 0;
   if (turn && mix>=.5 && study!==turn.to) describe(turn.to);
+  if (turn) positionMarker(turn.from+turn.step*mix);
   const fade = ease(clamp((Math.abs(progress-.5)-.02)*3));
   caption.style.opacity = fade;
   caption.style.transform = 'translateY('+(direction*Math.sign(progress-.5)*(1-fade)*16)+'px)';
@@ -424,6 +432,7 @@ function tick(now) {
     turn.elapsed += dt;
     if (still.checked || turn.elapsed>=1.32) {
       if (study!==turn.to) describe(turn.to);
+      positionMarker(study);
       turn = null;
       group.inert = false;
     }
@@ -471,6 +480,8 @@ function localPoint(e) {
 const main = $('main');
 main.onpointerdown = e => {
   if (!e.isPrimary || e.button!==0 || turn || e.target.closest('.themes')) return;
+  const onCycle = cycle.contains(e.target);
+  if (onCycle && e.pointerType!=='touch') return;
   if (e.pointerType==='touch') {
     pointer = localPoint(e);
     request();
@@ -483,7 +494,7 @@ main.onpointerdown = e => {
   if (hit===-1 && !button) closeQuestion();
   // Keep the intended target even if it drifts away before release.
   if (background || button) (button || canvas).setPointerCapture(e.pointerId);
-  drag = {id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,axis:null,dismiss,background,hit};
+  drag = {id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,axis:null,dismiss,background,hit,onCycle};
 };
 window.addEventListener('pointermove', e => {
   if (!e.isPrimary || about.open) return;
@@ -509,6 +520,7 @@ window.addEventListener('pointermove', e => {
 function release(e) {
   if (drag?.id!==e.pointerId) return;
   const dy=drag.y-e.clientY;
+  if (e.type==='pointerup' && !drag.axis && drag.onCycle) change(study+1);
   if (e.type==='pointerup' && !drag.axis && drag.background) {
     if (drag.hit!==-1) openQuestion(drag.hit);
     else if (!drag.dismiss) showStars(false);
@@ -543,6 +555,10 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
   if (!e.repeat) change(study+directions[e.key]);
 });
+// A browser may suppress the first click after a swipe. Handle touch on
+// pointer release and skip its synthetic click, leaving mouse and keys native.
+cycle.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+cycle.onclick = () => change(study+1);
 titles.forEach(title => {
   title.onclick = () => {
     if (turn) return;
