@@ -7,6 +7,7 @@ function createLettering(text, canvas, accent, strandPoint) {
   const smooth = t => t<=0 ? 0 : t>=1 ? 1 : t*t*(3-2*t);
   const gather = 1.95, read = 8, scatter = 1.8;
   let spark, center, origin, particles;
+  let phase, held, dismissing;
 
   function clear() {
     text.replaceChildren();
@@ -16,6 +17,8 @@ function createLettering(text, canvas, accent, strandPoint) {
 
   function start(question,selected) {
     spark = selected;
+    phase = held = 0;
+    dismissing = false;
     text.style.opacity = 0;
     for (const word of question.split(' ')) {
       if (text.childElementCount) text.append(' ');
@@ -81,17 +84,28 @@ function createLettering(text, canvas, accent, strandPoint) {
     }
   }
 
-  // Let the selected ribbon dissolve as its grains become letters.
-  function remaining(age,still) {
-    if (still) return 0;
-    return 1-smooth(age/(gather*.62))+smooth((age-gather-read)/scatter);
+  // Follow the same path in reverse even if interrupted during assembly.
+  function dismiss() {
+    dismissing = true;
   }
 
-  function draw(age,still,size) {
-    const returning = age>=gather+read;
-    const phase = returning ? (age-gather-read)/scatter : age/gather;
-    if (!still && returning && phase>=1) return true;
-    if (still || (!returning && phase>=1)) {
+  function remaining() {
+    return 1-smooth(phase/.62);
+  }
+
+  function draw(dt,still,size) {
+    if (still) {
+      if (dismissing) return true;
+      phase = 1;
+    } else if (dismissing || held>=read) {
+      phase = Math.max(0,phase-dt/(dismissing ? .95 : scatter));
+      if (!phase) return true;
+    } else if (phase<1) {
+      phase = Math.min(1,phase+dt/gather);
+    } else {
+      held += dt;
+    }
+    if (phase===1) {
       if (text.style.opacity!=='1') text.style.opacity = 1;
       if (!canvas.hidden) canvas.hidden = true;
       return false;
@@ -100,17 +114,16 @@ function createLettering(text, canvas, accent, strandPoint) {
     canvas.hidden = false;
     pen.fillStyle = accent;
     pen.clearRect(0,0,innerWidth,innerHeight);
-    const solid = returning ? 1-smooth(phase/.17) : smooth((phase-.81)/.19);
+    const solid = smooth((phase-.81)/.19);
     text.style.opacity = solid;
     for (const p of particles) {
-      const progress = smooth((phase-(returning ? .35-p.delay : p.delay))/.65);
-      const t = returning ? 1-progress : progress;
+      const t = smooth((phase-p.delay)/.65);
       if (t===0) continue;
       const [x0,y0] = strandPoint(spark,p.lane,p.step);
       const sx = center.x+x0*size, sy = center.y+y0*size;
       const dx = p.x-sx, dy = p.y-sy;
       const arc = Math.sin(Math.PI*t);
-      const bend = arc*(p.bend*.36+(returning ? .12 : -.12));
+      const bend = arc*(p.bend*.36-.12);
       const cloud = Math.min(110,size*.45)*arc;
       const x = sx+t*dx-dy*bend+cloud*p.drift;
       const y = sy+t*dy+dx*bend+cloud*p.bend;
@@ -119,5 +132,5 @@ function createLettering(text, canvas, accent, strandPoint) {
     }
     return false;
   }
-  return {start,layout,draw,clear,remaining};
+  return {start,layout,draw,dismiss,clear,remaining};
 }

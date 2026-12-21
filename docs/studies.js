@@ -235,7 +235,7 @@ function accents(fade) {
     // Reveal the star only on the last stretch of the much wider color field.
     const distance = pointer ? Math.hypot(pointer.x-spark.x,pointer.y-spark.y) : Infinity;
     const visibility = reveal || focused ? 1 : ease(clamp((92-distance)/52));
-    const remaining = selected===spark ? lettering.remaining(time-pulseStart,still.checked) : 1;
+    const remaining = selected===spark ? lettering.remaining() : 1;
     spark.button.style.opacity = visibility*remaining;
     if (!remaining || (!pointer && !heat && selected!==spark)) continue;
     const pulseHeat = selected===spark ? 1-ease(clamp((time-pulseStart)/1.2)) : 0;
@@ -282,18 +282,29 @@ function describe(index) {
 
 const lettering = createLettering($('#detail'),$('#flight'),accent,strandPoint);
 
-function closeQuestion() {
-  if (!selected) return;
+// Wait for the outgoing grains before starting another question. Clicking
+// away or navigating cancels any queued selection.
+let nextQuestion = null;
+function finishQuestion() {
   selected.button.setAttribute('aria-expanded','false');
   selected = null;
   lettering.clear();
+  const next = nextQuestion;
+  nextQuestion = null;
+  if (next!==null) openQuestion(next);
+}
+
+function closeQuestion(next=null) {
+  if (!selected) return;
+  nextQuestion = next;
+  if (still.checked) finishQuestion();
+  else lettering.dismiss();
   request();
 }
 
 function openQuestion(i) {
-  if (turn) return;
-  if (selected===sparks[i]) return closeQuestion();
-  closeQuestion();
+  if (turn || about.open) return;
+  if (selected) return closeQuestion(selected===sparks[i] ? null : i);
   selected = sparks[i];
   pulseStart = time;
   selected.button.setAttribute('aria-expanded','true');
@@ -317,7 +328,7 @@ function change(next) {
   request();
 }
 
-function draw(progress) {
+function draw(progress,dt=0) {
   const mix = ease(progress);
   const direction = turn ? Math.sign(turn.to-turn.from) : 0;
   if (turn && mix>=.5 && study!==turn.to) describe(turn.to);
@@ -334,13 +345,13 @@ function draw(progress) {
   project(shapes[turn?.from ?? study],shapes[turn?.to ?? study],mix,
     .44+yaw+.22*sin(.23*time)+spin, .82+pitch+.14*sin(.31*time)+.22*sin(spin));
   weave();
+  if (selected && lettering.draw(dt,still.checked,size)) finishQuestion();
   if (fade>0) accents(fade);
-  if (selected && lettering.draw(time-pulseStart,still.checked,size)) closeQuestion();
 }
 
 function tick(now) {
   frame = null;
-  if (document.hidden || about.open || !size) return;
+  if (document.hidden || (about.open && !selected && !turn) || !size) return;
   const dt = last ? Math.min((now-last)/1000,.08) : 0;
   if (!turn && !still.checked && !drag && last && dt<1/45) return request();
   last = now;
@@ -354,8 +365,8 @@ function tick(now) {
       group.inert = false;
     }
   }
-  draw(turn ? turn.elapsed/1.32 : 0);
-  if (turn || idle) request();
+  draw(turn ? turn.elapsed/1.32 : 0,dt);
+  if (turn || idle || (selected && !still.checked)) request();
 }
 
 function request() {

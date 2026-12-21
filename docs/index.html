@@ -51,12 +51,14 @@ h2{font:400 clamp(50px,4.8vw,82px)/1.04 Instrument,Georgia,serif;letter-spacing:
 section{will-change:transform,opacity}
 .themes{font:inherit;letter-spacing:inherit;text-align:left;min-height:0;display:block}
 #detail{position:fixed;pointer-events:none;z-index:1;font:400 36px/1.08 Instrument,Georgia,serif;text-wrap:balance;
-  text-align:center;color:#d83c0a;-webkit-text-stroke:.014em currentColor;
+  text-align:center;color:#c73506;-webkit-text-stroke:.014em currentColor;
   text-shadow:0 0 2px var(--paper),0 0 4px var(--paper),0 0 8px var(--paper),0 0 12px var(--paper)}
 #detail span{display:inline-block;position:relative}
-/* Soften only the grains immediately behind each word. */
-#detail span::before{content:"";position:absolute;inset:-.04em -.17em;background:var(--paper);
-  opacity:.82;filter:blur(.22em);border-radius:.5em;z-index:-1}
+/* Let the paper show through the folds, feathering out around the words. */
+#detail:not(:empty)::before{content:"";position:absolute;inset:-.55em -.9em;z-index:-1;
+  background:radial-gradient(ellipse closest-side,var(--paper) 40%,transparent 100%);opacity:.85}
+#detail span::before{content:"";position:absolute;inset:-.10em -.26em;background:var(--paper);
+  filter:blur(.19em);border-radius:.5em;z-index:-1}
 #detail i{display:inline-block;width:0;height:0}
 #flight{position:fixed;inset:0;pointer-events:none}
 .spark{position:absolute;top:0;left:0;width:48px;height:48px;margin:-24px;border-radius:50%;
@@ -88,7 +90,6 @@ dialog::backdrop{background:#24221c38;backdrop-filter:blur(14px)}
 dialog button{position:absolute;right:24px;top:24px;width:44px;height:44px;font:26px Arial}
 dialog h2{margin-top:32px}
 dialog p{margin-top:1em;font-size:clamp(16px,2vw,19px);letter-spacing:-.02em}
-dialog .note{font-size:14px;margin-top:2em}
 noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
 @media(max-width:740px){
   header{top:18px}
@@ -130,8 +131,8 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
 
   </style>
   <script defer src="questions.js?v=agency"></script>
-  <script defer src="lettering.js?v=stars"></script>
-  <script defer src="studies.js?v=stars"></script>
+  <script defer src="lettering.js?v=dissolve"></script>
+  <script defer src="studies.js?v=dissolve"></script>
 </head>
 <body>
   <header>
@@ -164,7 +165,7 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
     <h2 id="about-title">Kosmotiv Labs</h2>
     <p>We’re an independent research lab studying how people and machines make sense of the world.</p>
     <p>How does the world become intelligible? How do we know what we know? Who makes things happen?</p>
-    <p class="note">These three sculptures are sketches of our questions. Scroll or swipe vertically to change studies. Drag sideways to turn the sculpture. Follow the orange strands to a star, then select it to reveal a question. Select either title to show all the stars. Press Escape or tap away to dismiss.</p>
+    <p>When is it safe to act on what we think we know?</p>
     <label class="motion"><input type="checkbox" id="still"> Reduce motion</label>
   </dialog>
 </body>
