@@ -211,30 +211,44 @@ function strandPoint(spark,lane,step) {
   return along(anchor,spark.offset+step+1.6*lane);
 }
 
-// A quick catch of light, then a slower fade. Draw at the moving hit target
-// in CSS pixels so the glint stays fine even on a large sculpture.
-const glintDelay = 2, glintRise = .23, glintFade = .92;
+// Stagger the peaks, but let neighbouring glints overlap as they fade.
+// Keep the next slot across theme changes so short visits reach every star.
+const glintDelay = .75;
 let glintAt = glintDelay, glintIndex = 0;
-function glimmer(busy) {
-  if (busy || turn || drag || selected || still.checked || about.open || !sparks.length) {
-    glintAt = Math.max(glintAt,time+glintDelay);
-    return;
+function resetGlints() {
+  glintAt = time+glintDelay;
+  for (const spark of sparks) spark.glint = null;
+}
+
+function glimmer() {
+  if (reveal || turn || drag || selected || still.checked || about.open || !sparks.length) {
+    return resetGlints();
   }
-  const age = time-glintAt;
-  if (age<0) return;
-  if (age>=glintRise+glintFade) {
+  if (time>=glintAt) {
+    sparks[glintIndex%sparks.length].glint = {
+      start:time, duration:1.55+Math.random()*.35, tilt:Math.random()*.5-.25
+    };
     glintIndex = (glintIndex+1)%sparks.length;
-    glintAt = time+2.65+Math.random()*1.4;
-    return;
+    glintAt = time+1+Math.random()*.65;
   }
-  const spark = sparks[glintIndex];
-  const light = ease(clamp(age/glintRise)) * ease(clamp(1-(age-glintRise)/glintFade));
-  const radius = 3+light*11;
+  for (const spark of sparks) {
+    if (!spark.glint) continue;
+    const {start,duration,tilt} = spark.glint;
+    const phase = (time-start)/duration;
+    if (phase>=1) spark.glint = null;
+    else if (spark.visibility<1) drawGlint(spark,phase,tilt);
+  }
+}
+
+function drawGlint(spark,phase,tilt) {
+  const light = ease(clamp(phase/.19))*ease(clamp((1-phase)/.76));
+  const opacity = light*(1-spark.visibility);
+  const radius = 4+light*15;
   ctx.save();
   ctx.scale(1/size,1/size);
   ctx.translate(spark.x-width/2,spark.y-height/2);
-  ctx.rotate(-.24+.52*age);
-  ctx.globalAlpha = light;
+  ctx.rotate(tilt+.65*(phase-.25));
+  ctx.globalAlpha = opacity;
   // Lift just the grain around the core so the ink reads on dark folds.
   const halo = ctx.createRadialGradient(0,0,0,0,0,radius);
   halo.addColorStop(0,'#f8f7f2');
@@ -242,22 +256,22 @@ function glimmer(busy) {
   halo.addColorStop(1,'#f8f7f200');
   ctx.fillStyle = halo;
   ctx.fillRect(-radius,-radius,2*radius,2*radius);
-  const ray = 6+light*18;
+  const ray = 7+light*25;
   ctx.scale(ray*.8,ray);
   ctx.fillStyle = ink;
   ctx.beginPath();
   ctx.moveTo(0,-1);
   for (let i=0;i<4;i++) {
-    ctx.lineTo(.032,-.29);
-    ctx.quadraticCurveTo(.046,-.046,.29,-.032);
+    ctx.lineTo(.038,-.29);
+    ctx.quadraticCurveTo(.052,-.052,.29,-.038);
     ctx.lineTo(1,0);
     ctx.rotate(PI/2);
   }
   ctx.fill();
   // The shorter diagonal facets catch the light a beat later.
-  const facet = sin(PI*clamp((age-.08)/.54));
+  const facet = sin(PI*clamp((phase-.08)/.52));
   ctx.rotate(PI/4);
-  ctx.globalAlpha = .8*light*facet;
+  ctx.globalAlpha = .85*opacity*facet;
   ctx.lineWidth = .032;
   ctx.beginPath();
   ctx.moveTo(-.42*facet,0);
@@ -270,7 +284,6 @@ function glimmer(busy) {
 }
 
 function accents(fade) {
-  let visibleStar = false;
   for (const [i,spark] of sparks.entries()) {
     const offset = 4*sin(time*.27+2*i);
     spark.offset = offset;
@@ -296,7 +309,7 @@ function accents(fade) {
     // Reveal the star only on the last stretch of the much wider color field.
     const distance = pointer ? Math.hypot(pointer.x-spark.x,pointer.y-spark.y) : Infinity;
     const visibility = reveal || focused ? 1 : ease(clamp((92-distance)/52));
-    if (visibility>0) visibleStar = true;
+    spark.visibility = visibility;
     const remaining = selected===spark ? lettering.remaining() : 1;
     spark.button.style.opacity = visibility*remaining;
     if (!remaining || (!pointer && !heat && selected!==spark)) continue;
@@ -327,7 +340,7 @@ function accents(fade) {
     if (spark===selected && !still.checked) pulse(spark.anchor,offset,(time-pulseStart)/.85);
   }
   ctx.globalAlpha = 1;
-  glimmer(visibleStar);
+  glimmer();
   highlight();
 }
 
@@ -344,8 +357,7 @@ function describe(index) {
   // Choose anchors on the settled sculpture, never on a half-turned frame.
   project(shapes[index],shapes[index],0,.44,.82);
   sparks = questions.map(makeSpark);
-  glintIndex = 0;
-  glintAt = time+glintDelay;
+  resetGlints();
 }
 
 const lettering = createLettering($('#detail'),$('#flight'),accent,strandPoint);
@@ -568,7 +580,7 @@ titles.forEach(title => {
 });
 document.fonts.ready.then(() => { layoutQuestion(); request(); });
 $('#about').onclick = () => { showStars(false); closeQuestion(); about.showModal(); };
-about.onclose = () => { last=0; glintAt=time+glintDelay; request(); };
+about.onclose = () => { last=0; resetGlints(); request(); };
 about.onclick = e => {
   const box = about.getBoundingClientRect();
   if (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) about.close();
