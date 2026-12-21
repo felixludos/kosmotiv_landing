@@ -34,7 +34,8 @@ function createLettering(text, canvas, accent, strandPoint) {
     center = {x:stage.left+stage.width/2,y:stage.top+stage.height/2};
     const edge = Math.min(32,innerWidth*.05);
     const top = document.querySelector('header').getBoundingClientRect().bottom+10;
-    const bottom = document.querySelector('section').getBoundingClientRect().top-12;
+    // Measure the settled deck, even while the title slides back into place.
+    const bottom = document.querySelector('.deck').getBoundingClientRect().top-12;
     const font = Math.max(26,Math.min(54,size*.165+5,(innerWidth-edge*2)/9.6));
     const w = Math.min(innerWidth-edge*2,font*9.6);
     text.style.width = w+'px';

@@ -4,7 +4,10 @@ const $ = selector => document.querySelector(selector);
 const canvas = $('.stage canvas');
 const ctx = canvas.getContext('2d');
 const about = $('dialog');
-const titles = document.querySelectorAll('.themes');
+const brand = $('h1 .themes');
+const questions = $('#questions');
+const questionToggles = document.querySelectorAll('[aria-controls="questions"]');
+const stage = $('.stage');
 const still = $('#still');
 const caption = $('.theme-copy');
 const cycle = $('#cycle');
@@ -152,8 +155,40 @@ function makeSpark(item,i) {
 
 function showStars(on) {
   reveal = on;
-  titles.forEach(t=>t.setAttribute('aria-pressed',String(on)));
+  brand.setAttribute('aria-pressed',String(on));
   request();
+}
+
+// Reflow the actual canvas and hit targets first, then ease the sculpture
+// from its former centre and scale without resizing the canvas every frame.
+function showQuestions(on) {
+  if (main.classList.contains('reading')===on) return;
+  if (!on && questions.contains(document.activeElement)) {
+    $('h2 button').focus({preventScroll:true});
+  }
+  const section = $('section');
+  const oldCaption = section.getBoundingClientRect();
+  const before = stage.getBoundingClientRect();
+  const oldSize = size*before.width/stage.offsetWidth;
+  stage.getAnimations().forEach(a=>a.cancel());
+  section.getAnimations().forEach(a=>a.cancel());
+  questions.hidden = !on;
+  main.classList.toggle('reading',on);
+  questionToggles.forEach(t=>t.setAttribute('aria-expanded',String(on)));
+  showStars(false);
+  resize();
+  if (still.checked || !size || !oldSize) return;
+  const after = stage.getBoundingClientRect();
+  const dx = before.x-after.x+(before.width-after.width)/2;
+  const dy = before.y-after.y+(before.height-after.height)/2;
+  const timing = {duration:420,easing:'cubic-bezier(.22,.75,.22,1)'};
+  stage.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+oldSize/size+')'},{transform:'none'}],timing);
+  const newCaption = section.getBoundingClientRect();
+  section.animate([{transform:'translate('+(oldCaption.x-newCaption.x)+'px,'+(oldCaption.y-newCaption.y)+'px)'},{transform:'none'}],timing);
+  if (on) Array.from(questions.children).forEach((row,i)=>{
+    row.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],
+      {...timing,delay:125+55*i,fill:'backwards'});
+  });
 }
 
 // Interpolate along a single closed strand. The glint and the vermilion
@@ -304,7 +339,8 @@ function accents(fade) {
     spark.x = x*size+width/2;
     spark.y = y*size+height/2;
     spark.button.style.transform = 'translate3d('+spark.x+'px,'+spark.y+'px,0)';
-    const focused = spark.button===document.activeElement && spark.button.matches(':focus-visible');
+    const focused = spark.button.matches(':focus-visible') ||
+      (!questions.hidden && questions.children[i].firstChild.matches(':hover,:focus-visible'));
     const heat = reveal || focused ? 1 : heatAt(spark.x,spark.y);
     // Reveal the star only on the last stretch of the much wider color field.
     const distance = pointer ? Math.hypot(pointer.x-spark.x,pointer.y-spark.y) : Infinity;
@@ -350,13 +386,23 @@ function positionMarker(index) {
 
 function describe(index) {
   study = index;
-  const {title, subtitle, questions} = studies[study];
+  const {title, subtitle, questions:items} = studies[study];
   $('section .themes').textContent = title;
   $('#question').textContent = subtitle;
+  questions.setAttribute('aria-label',title+' questions');
+  questions.replaceChildren(...items.map((item,i)=>{
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.textContent = item.question;
+    button.onclick = () => openQuestion(i);
+    button.onfocus = button.onblur = () => request();
+    row.append(button);
+    return row;
+  }));
   group.replaceChildren();
   // Choose anchors on the settled sculpture, never on a half-turned frame.
   project(shapes[index],shapes[index],0,.44,.82);
-  sparks = questions.map(makeSpark);
+  sparks = items.map(makeSpark);
   resetGlints();
 }
 
@@ -364,19 +410,19 @@ const lettering = createLettering($('#detail'),$('#flight'),accent,strandPoint);
 
 // Wait for the outgoing grains before starting another question. Clicking
 // away or navigating cancels any queued selection.
-let nextQuestion = null;
+let afterQuestion = null;
 function finishQuestion() {
   selected.button.setAttribute('aria-expanded','false');
   selected = null;
   lettering.clear();
-  const next = nextQuestion;
-  nextQuestion = null;
-  if (next!==null) openQuestion(next);
+  const next = afterQuestion;
+  afterQuestion = null;
+  next?.();
 }
 
 function closeQuestion(next=null) {
   if (!selected) return;
-  nextQuestion = next;
+  afterQuestion = next;
   if (still.checked) finishQuestion();
   else lettering.dismiss();
   request();
@@ -384,7 +430,12 @@ function closeQuestion(next=null) {
 
 function openQuestion(i) {
   if (turn || about.open) return;
-  if (selected) return closeQuestion(selected===sparks[i] ? null : i);
+  if (selected) return closeQuestion(selected===sparks[i] ? null : ()=>openQuestion(i));
+  if (!questions.hidden) {
+    showQuestions(false);
+    // Refresh the strand position in the expanded stage before sampling it.
+    draw(0);
+  }
   selected = sparks[i];
   pulseStart = time;
   selected.button.setAttribute('aria-expanded','true');
@@ -395,7 +446,7 @@ function openQuestion(i) {
 }
 
 function layoutQuestion() {
-  if (selected && size) lettering.layout(canvas.getBoundingClientRect(),size);
+  if (selected && size) lettering.layout({left:stage.offsetLeft,top:stage.offsetTop,width,height},size);
 }
 
 function change(next) {
@@ -403,10 +454,11 @@ function change(next) {
   if (turn || about.open || to===study) return;
   closeQuestion();
   if (document.activeElement.matches('.spark')) canvas.focus({preventScroll:true});
+  if (questions.contains(document.activeElement)) cycle.focus({preventScroll:true});
   showStars(false);
   // Keep the requested step so crossing the seam never reverses the spin.
   turn = {from:study, to, step:next-study, elapsed:0};
-  group.inert = true;
+  group.inert = questions.inert = true;
   request();
 }
 
@@ -417,6 +469,7 @@ function draw(progress,dt=0) {
   if (turn) positionMarker(turn.from+turn.step*mix);
   const fade = ease(clamp((Math.abs(progress-.5)-.02)*3));
   caption.style.opacity = fade;
+  if (!questions.hidden) questions.style.opacity = fade;
   caption.style.transform = 'translateY('+(direction*Math.sign(progress-.5)*(1-fade)*16)+'px)';
   group.style.opacity = fade;
   ctx.resetTransform();
@@ -446,7 +499,7 @@ function tick(now) {
       if (study!==turn.to) describe(turn.to);
       positionMarker(study);
       turn = null;
-      group.inert = false;
+      group.inert = questions.inert = false;
     }
   }
   draw(turn ? turn.elapsed/1.32 : 0,dt);
@@ -457,7 +510,7 @@ function request() {
   if (frame == null) frame = requestAnimationFrame(tick);
 }
 function resize() {
-  const rect = canvas.getBoundingClientRect();
+  const rect = {width:canvas.clientWidth,height:canvas.clientHeight};
   const ratio = Math.min(devicePixelRatio,2);
   if (width===rect.width && height===rect.height && scale===ratio) return;
   width = rect.width;
@@ -487,13 +540,13 @@ window.addEventListener('wheel', e => {
 
 function localPoint(e) {
   const rect = canvas.getBoundingClientRect();
-  return {x:e.clientX-rect.left,y:e.clientY-rect.top};
+  return {x:(e.clientX-rect.left)*width/rect.width,y:(e.clientY-rect.top)*height/rect.height};
 }
 const main = $('main');
 main.onpointerdown = e => {
-  if (!e.isPrimary || e.button!==0 || turn || e.target.closest('.themes')) return;
-  const onCycle = cycle.contains(e.target);
-  if (onCycle && e.pointerType!=='touch') return;
+  if (!e.isPrimary || e.button!==0 || turn) return;
+  const control = e.target.closest('.deck button');
+  if (control && e.pointerType!=='touch') return;
   if (e.pointerType==='touch') {
     pointer = localPoint(e);
     request();
@@ -503,10 +556,10 @@ main.onpointerdown = e => {
   const hit = background ? sparkAt(localPoint(e),e.pointerType==='touch' ? 44 : 40) : -1;
   if (hit!==-1) e.preventDefault();
   const button = e.target.closest('.spark');
-  if (hit===-1 && !button) closeQuestion();
+  if (hit===-1 && !button && !control) closeQuestion();
   // Keep the intended target even if it drifts away before release.
   if (background || button) (button || canvas).setPointerCapture(e.pointerId);
-  drag = {id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,axis:null,dismiss,background,hit,onCycle};
+  drag = {id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,axis:null,dismiss,background,hit,control};
 };
 window.addEventListener('pointermove', e => {
   if (!e.isPrimary || about.open) return;
@@ -532,10 +585,13 @@ window.addEventListener('pointermove', e => {
 function release(e) {
   if (drag?.id!==e.pointerId) return;
   const dy=drag.y-e.clientY;
-  if (e.type==='pointerup' && !drag.axis && drag.onCycle) change(study+1);
-  if (e.type==='pointerup' && !drag.axis && drag.background) {
-    if (drag.hit!==-1) openQuestion(drag.hit);
-    else if (!drag.dismiss) showStars(false);
+  if (e.type==='pointerup' && !drag.axis) {
+    if (drag.control) drag.control.click();
+    else if (drag.hit!==-1) openQuestion(drag.hit);
+    else if (!e.target.closest?.('.spark')) {
+      showQuestions(false);
+      if (drag.background && !drag.dismiss) showStars(false);
+    }
   }
   if (e.type==='pointerup' && drag.axis==='swipe' && Math.abs(dy)>36) change(study+Math.sign(dy));
   if (e.pointerType==='touch') pointer=null;
@@ -549,7 +605,7 @@ window.addEventListener('blur',()=>{ pointer=null; drag=null; request(); });
 
 document.addEventListener('keydown', e => {
   if (about.open || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  if (e.key==='Escape') { showStars(false); return closeQuestion(); }
+  if (e.key==='Escape') { showQuestions(false); showStars(false); return closeQuestion(); }
   if (e.key==='Home' || e.key==='End') {
     e.preventDefault();
     change(e.key==='Home' ? 0 : studies.length-1);
@@ -569,17 +625,23 @@ document.addEventListener('keydown', e => {
 });
 // A browser may suppress the first click after a swipe. Handle touch on
 // pointer release and skip its synthetic click, leaving mouse and keys native.
-cycle.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+$('.deck').addEventListener('touchend',e=>e.preventDefault(),{passive:false});
 cycle.onclick = () => change(study+1);
-titles.forEach(title => {
-  title.onclick = () => {
+brand.onclick = () => {
+  if (turn) return;
+  showQuestions(false);
+  closeQuestion();
+  showStars(!reveal);
+};
+questionToggles.forEach(toggle => {
+  toggle.onclick = () => {
     if (turn) return;
-    closeQuestion();
-    showStars(!reveal);
+    if (selected) return closeQuestion(()=>showQuestions(true));
+    showQuestions(questions.hidden);
   };
 });
 document.fonts.ready.then(() => { layoutQuestion(); request(); });
-$('#about').onclick = () => { showStars(false); closeQuestion(); about.showModal(); };
+$('#about').onclick = () => { showQuestions(false); showStars(false); closeQuestion(); about.showModal(); };
 about.onclose = () => { last=0; resetGlints(); request(); };
 about.onclick = e => {
   const box = about.getBoundingClientRect();

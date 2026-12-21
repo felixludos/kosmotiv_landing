@@ -45,13 +45,27 @@ main{position:fixed;inset:0;touch-action:pinch-zoom}
 .deck{bottom:clamp(28px,6vh,82px);align-items:flex-end}
 .label{display:flex;align-items:center;gap:.65em;font:12px/1.4 'Courier New',monospace;text-transform:uppercase;letter-spacing:.065em}
 .label i{display:block;background:var(--red);width:9px;height:9px;border-radius:50%;margin-right:3px}
-#cycle{min-height:40px;margin:-10px 0 -6px;gap:10px}
+.theme-line{display:flex;align-items:center;margin:-12px 0 -8px}
+#cycle{width:44px}
 #cycle svg{width:26px;height:26px}
-#cycle:hover,#cycle:focus-visible{color:var(--red)}
+#cycle:hover,#cycle:focus-visible,[aria-controls="questions"]:hover,#theme-label[aria-expanded=true]{color:var(--red)}
 h2{font:400 clamp(50px,4.8vw,82px)/1.04 Instrument,Georgia,serif;letter-spacing:-.035em;margin:12px 0 7px}
 #question{font-size:clamp(15px,1.15vw,19px);letter-spacing:-.02em}
-.theme-copy{display:flow-root;will-change:transform,opacity}
+.theme-copy{position:relative;display:flow-root;width:fit-content;will-change:transform,opacity}
+.theme-copy button::after{content:"";position:absolute;inset:0}
 .themes{font:inherit;letter-spacing:inherit;text-align:left;min-height:0;display:block}
+/* Reserve space for the questions outside the moving canvas. */
+main.reading{display:grid;grid-template-rows:minmax(0,1fr) auto;padding:clamp(86px,12vh,155px) 0 clamp(24px,5vh,72px);gap:12px}
+.reading .stage{position:relative;inset:auto;min-width:0;min-height:0}
+.reading .deck{position:relative;inset:auto;margin-inline:var(--edge);gap:4vw}
+.reading section{flex:1}
+#questions{list-style:none;padding:0;margin:0;width:min(52%,35em);font:400 clamp(22px,1.85vw,32px)/1.14 Instrument,Georgia,serif;pointer-events:auto}
+#questions li+li{border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent)}
+#questions button{width:100%;min-height:44px;justify-content:flex-start;gap:.65em;padding:.43em 0;letter-spacing:-.012em;text-align:left;transition:color .2s}
+#questions button::before{content:"";background:var(--red);width:.62em;height:.78em;flex:none;
+  clip-path:polygon(50% 0,58% 36%,68% 44%,100% 50%,68% 56%,58% 64%,50% 100%,42% 64%,32% 56%,0 50%,32% 44%,42% 36%)}
+#questions button:is(:hover,:focus-visible){color:#c73506}
+#questions button:focus-visible{outline-offset:0}
 #detail{position:fixed;pointer-events:none;z-index:1;font:400 36px/1.08 Instrument,Georgia,serif;text-wrap:balance;
   text-align:center;color:#c73506;-webkit-text-stroke:.014em currentColor;
   text-shadow:0 0 2px var(--paper),0 0 4px var(--paper),0 0 8px var(--paper),0 0 12px var(--paper)}
@@ -130,11 +144,26 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
   .stage{inset:9% 0 21%}
   h2{font-size:clamp(26px,5vw,36px)}
 }
+@media(max-width:740px){
+  main.reading{padding:80px 0 max(18px,env(safe-area-inset-bottom))}
+  .reading .deck{flex-direction:column;align-items:stretch;gap:14px}
+  #questions{width:100%;font-size:clamp(18px,5.25vw,24px)}
+}
+@media(max-height:650px){
+  main.reading{padding-block:68px 12px;gap:6px}
+  .reading .deck{gap:10px}
+  #questions{font-size:clamp(18px,3vw,22px)}
+}
+@media(max-height:500px) and (min-width:540px){
+  main.reading{grid-template-columns:minmax(0,1fr) min(54%,470px);grid-template-rows:minmax(0,1fr)}
+  .reading .deck{align-self:center;flex-direction:column;align-items:stretch;margin-left:0;gap:8px}
+  #questions{width:100%;font-size:18px}
+}
 
   </style>
   <script defer src="questions.js?v=agency"></script>
-  <script defer src="lettering.js?v=dissolve"></script>
-  <script defer src="studies.js?v=twinkle2"></script>
+  <script defer src="lettering.js?v=questions"></script>
+  <script defer src="studies.js?v=questions"></script>
 </head>
 <body>
   <header>
@@ -152,19 +181,22 @@ noscript{position:absolute;top:32%;left:10%;width:80%;max-width:500px}
     </div>
     <div class="deck">
       <section>
-        <button id="cycle" class="label" aria-label="Theme — go to next theme">
-          <svg viewBox="-14 -14 28 28" aria-hidden="true" fill="currentColor">
-            <circle r="10" fill="none" stroke="currentColor" stroke-opacity=".45"/>
-            <circle cy="-10" r="2"/><circle cx="8.66" cy="5" r="2"/><circle cx="-8.66" cy="5" r="2"/>
-            <g id="marker"><circle cy="-10" r="3.9" fill="var(--red)" stroke="var(--paper)" stroke-width="1"/></g>
-          </svg>
-          Theme
-        </button>
+        <div class="theme-line">
+          <button id="theme-label" class="label" aria-controls="questions" aria-expanded="false">Theme</button>
+          <button id="cycle" aria-label="Next theme">
+            <svg viewBox="-14 -14 28 28" aria-hidden="true" fill="currentColor">
+              <circle r="10" fill="none" stroke="currentColor" stroke-opacity=".45"/>
+              <circle cy="-10" r="2"/><circle cx="8.66" cy="5" r="2"/><circle cx="-8.66" cy="5" r="2"/>
+              <g id="marker"><circle cy="-10" r="3.9" fill="var(--red)" stroke="var(--paper)" stroke-width="1"/></g>
+            </svg>
+          </button>
+        </div>
         <div class="theme-copy" aria-live="polite" aria-atomic="true">
-          <h2><button class="themes" aria-description="Show or hide question stars" aria-controls="sparks" aria-pressed="false">Structure</button></h2>
+          <h2><button class="themes" aria-controls="questions" aria-expanded="false">Structure</button></h2>
           <p id="question">How does the world become intelligible?</p>
         </div>
       </section>
+      <ul id="questions" aria-label="Theme questions" hidden></ul>
     </div>
     <noscript>Kosmotiv Labs is an independent research lab in Munich studying structure, reasoning and agency. Enable JavaScript to explore the sculptures.</noscript>
   </main>
