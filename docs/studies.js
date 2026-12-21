@@ -211,9 +211,9 @@ function strandPoint(spark,lane,step) {
   return along(anchor,spark.offset+step+1.6*lane);
 }
 
-// Stagger the peaks, but let neighbouring glints overlap as they fade.
+// Each glint follows its moving point for just a fraction of a second.
 // Keep the next slot across theme changes so short visits reach every star.
-const glintDelay = .75;
+const glintDelay = 1.25;
 let glintAt = glintDelay, glintIndex = 0;
 function resetGlints() {
   glintAt = time+glintDelay;
@@ -226,10 +226,10 @@ function glimmer() {
   }
   if (time>=glintAt) {
     sparks[glintIndex%sparks.length].glint = {
-      start:time, duration:1.55+Math.random()*.35, tilt:Math.random()*.5-.25
+      start:time, duration:.42+Math.random()*.14, tilt:Math.random()*.5-.25
     };
     glintIndex = (glintIndex+1)%sparks.length;
-    glintAt = time+1+Math.random()*.65;
+    glintAt = time+1.6+Math.random()*.9;
   }
   for (const spark of sparks) {
     if (!spark.glint) continue;
@@ -241,13 +241,13 @@ function glimmer() {
 }
 
 function drawGlint(spark,phase,tilt) {
-  const light = ease(clamp(phase/.19))*ease(clamp((1-phase)/.76));
+  const light = ease(clamp(phase/.18))*ease(clamp((1-phase)/.76));
   const opacity = light*(1-spark.visibility);
-  const radius = 4+light*15;
+  const radius = 3.5+light*13;
   ctx.save();
   ctx.scale(1/size,1/size);
   ctx.translate(spark.x-width/2,spark.y-height/2);
-  ctx.rotate(tilt+.65*(phase-.25));
+  ctx.rotate(tilt+.28*(phase-.2));
   ctx.globalAlpha = opacity;
   // Lift just the grain around the core so the ink reads on dark folds.
   const halo = ctx.createRadialGradient(0,0,0,0,0,radius);
@@ -256,20 +256,20 @@ function drawGlint(spark,phase,tilt) {
   halo.addColorStop(1,'#f8f7f200');
   ctx.fillStyle = halo;
   ctx.fillRect(-radius,-radius,2*radius,2*radius);
-  const ray = 7+light*25;
+  const ray = 6.5+light*21.5;
   ctx.scale(ray*.8,ray);
   ctx.fillStyle = ink;
   ctx.beginPath();
   ctx.moveTo(0,-1);
   for (let i=0;i<4;i++) {
-    ctx.lineTo(.038,-.29);
-    ctx.quadraticCurveTo(.052,-.052,.29,-.038);
+    ctx.lineTo(.035,-.29);
+    ctx.quadraticCurveTo(.049,-.049,.29,-.035);
     ctx.lineTo(1,0);
     ctx.rotate(PI/2);
   }
   ctx.fill();
   // The shorter diagonal facets catch the light a beat later.
-  const facet = sin(PI*clamp((phase-.08)/.52));
+  const facet = sin(PI*clamp((phase-.04)/.4));
   ctx.rotate(PI/4);
   ctx.globalAlpha = .85*opacity*facet;
   ctx.lineWidth = .032;
