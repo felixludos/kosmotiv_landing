@@ -11,48 +11,48 @@ const studies = [
         question: 'What makes a pattern meaningful?'
       },
       {
-        name: 'Invariance',
-        question: 'What remains invariant across perspectives?'
+        name: 'Perspectives',
+        question: 'What remains shared across perspectives?'
       },
       {
-        name: 'Convergence',
-        question: 'In what sense do representations converge?'
+        name: 'Symmetry',
+        question: 'How do symmetries give rise to abstraction?'
       }
     ]
   },
   {
     title: 'Reasoning',
-    subtitle: 'How do we know what we know?',
+    subtitle: 'How do we utilize what we know?',
     questions: [
       {
         name: 'Inference',
         question: 'How do we reach beyond what we observe?'
       },
       {
-        name: 'Assumptions',
-        question: 'Which assumptions go unseen?'
+        name: 'Progress',
+        question: 'What processes are sufficient for progress?'
       },
       {
-        name: 'Evidence',
-        question: 'When should evidence change our minds?'
+        name: 'Exploration',
+        question: 'When do explanations warrant exploration?'
       }
     ]
   },
   {
     title: 'Agency',
-    subtitle: 'Who makes things happen?',
+    subtitle: 'How do we make things happen?',
     questions: [
       {
-        name: 'Collective intelligence',
-        question: 'How does collective intelligence emerge?'
-      },
-      {
-        name: 'Attribution',
-        question: 'Is agency discovered or bestowed?'
+        name: 'Narratives',
+        question: 'In what ways do narratives shape decisions?'
       },
       {
         name: 'Power',
         question: 'What gives intelligence the power to act?'
+      },
+      {
+        name: 'Collective intelligence',
+        question: 'How does collective intelligence emerge?'
       }
     ]
   }
