@@ -3,56 +3,56 @@
 // Each entry under questions adds one selectable spark to that study.
 const studies = [
   {
-    title: 'Causality',
-    subtitle: 'What changes when we intervene?',
+    title: 'Structure',
+    subtitle: 'How does the world become intelligible?',
     questions: [
       {
-        name: 'Counterfactuals',
-        question: 'What would have happened without us?'
+        name: 'Meaning',
+        question: 'What makes a pattern meaningful?'
       },
       {
-        name: 'Shortcuts',
-        question: 'Can the right answer hide the wrong reason?'
+        name: 'Invariance',
+        question: 'What remains invariant across perspectives?'
       },
       {
-        name: 'Feedback',
-        question: 'Can a prediction make itself true?'
+        name: 'Convergence',
+        question: 'In what sense do representations converge?'
       }
     ]
   },
   {
-    title: 'Representation',
-    subtitle: 'What can a model afford to forget?',
+    title: 'Reasoning',
+    subtitle: 'How do we know what we know?',
     questions: [
       {
-        name: 'Similarity',
-        question: 'Do two models see the same resemblance?'
+        name: 'Inference',
+        question: 'How do we reach beyond what we observe?'
       },
       {
-        name: 'Hidden assumptions',
-        question: 'What did the model take for granted?'
+        name: 'Assumptions',
+        question: 'Which assumptions go unseen?'
       },
       {
-        name: 'Abstraction',
-        question: 'When is a sketch enough?'
+        name: 'Evidence',
+        question: 'When should evidence change our minds?'
       }
     ]
   },
   {
-    title: 'Collective intelligence',
-    subtitle: 'How do many voices shape one decision?',
+    title: 'Agency',
+    subtitle: 'Who makes things happen?',
     questions: [
       {
-        name: 'Changing minds',
-        question: 'Does your vote survive an amendment?'
+        name: 'Collective intelligence',
+        question: 'How does collective intelligence emerge?'
       },
       {
-        name: 'Delegation',
-        question: 'Where does influence accumulate?'
+        name: 'Attribution',
+        question: 'Is agency discovered or bestowed?'
       },
       {
-        name: 'Disagreement',
-        question: 'What gets lost in an average?'
+        name: 'Power',
+        question: 'What gives intelligence the power to act?'
       }
     ]
   }
