@@ -8,6 +8,7 @@ Edit [questions.js](docs/questions.js) to change the titles and subtitles or add
 
 Check these interactions after editing.
 
+- Leave the page idle. A brief white glint should visit one selectable star at a time, first after about three seconds and then every five to eight seconds. Check that it stays quiet while questions or orange stars are visible and in reduced motion.
 - One wheel gesture, vertical swipe or Page Down moves one study. Reverse with Page Up or a swipe down. Check all three resting forms and their captions.
 - Drag sideways to rotate. Tab to the sculpture and use the left and right arrow keys to rotate by keyboard.
 - Move the pointer across a strand. The orange should follow it. Approach the hidden star to make it sparkle. Both stars and strands disappear when the pointer leaves. Click or tap either title to toggle all the stars. No floating labels should appear.

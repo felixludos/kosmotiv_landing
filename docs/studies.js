@@ -209,7 +209,63 @@ function strandPoint(spark,lane,step) {
   return along(anchor,spark.offset+step+1.6*lane);
 }
 
+// A quick catch of light, then a slower fade. Draw at the moving hit target
+// in CSS pixels so the glint stays fine even on a large sculpture.
+let glintAt = 3, glintIndex = 0;
+function glimmer(busy) {
+  if (busy || turn || drag || selected || still.checked || about.open || !sparks.length) {
+    glintAt = Math.max(glintAt,time+3);
+    return;
+  }
+  const age = time-glintAt;
+  if (age<0) return;
+  if (age>=.9) {
+    glintIndex = (glintIndex+1)%sparks.length;
+    glintAt = time+4.4+Math.random()*2.2;
+    return;
+  }
+  const spark = sparks[glintIndex];
+  const light = ease(clamp(age/.23)) * ease(clamp((.9-age)/.67));
+  const radius = 5+light*14;
+  ctx.save();
+  ctx.scale(1/size,1/size);
+  ctx.translate(spark.x-width/2,spark.y-height/2);
+  ctx.rotate(-.24+.52*age);
+  ctx.globalAlpha = light;
+  // A soft rim keeps the white centre visible across gaps in the grain.
+  const halo = ctx.createRadialGradient(0,0,0,0,0,radius);
+  halo.addColorStop(0,'#fffef2');
+  halo.addColorStop(.28,'#fffdf78c');
+  halo.addColorStop(.48,'#29262143');
+  halo.addColorStop(1,'#29262100');
+  ctx.fillStyle = halo;
+  ctx.fillRect(-radius,-radius,2*radius,2*radius);
+  ctx.scale(radius*.82,radius);
+  ctx.fillStyle = '#fffefa';
+  ctx.beginPath();
+  ctx.moveTo(0,-1);
+  for (let i=0;i<4;i++) {
+    ctx.bezierCurveTo(.055,-.13,.13,-.055,1,0);
+    ctx.rotate(PI/2);
+  }
+  ctx.fill();
+  // The shorter diagonal facets catch the light a beat later.
+  const facet = sin(PI*clamp((age-.08)/.54));
+  ctx.rotate(PI/4);
+  ctx.globalAlpha = .8*light*facet;
+  ctx.lineWidth = .045;
+  ctx.beginPath();
+  ctx.moveTo(-.64*facet,0);
+  ctx.lineTo(.64*facet,0);
+  ctx.moveTo(0,-.64*facet);
+  ctx.lineTo(0,.64*facet);
+  ctx.strokeStyle = ctx.fillStyle;
+  ctx.stroke();
+  ctx.restore();
+}
+
 function accents(fade) {
+  let visibleStar = false;
   for (const [i,spark] of sparks.entries()) {
     const offset = 4*sin(time*.27+2*i);
     spark.offset = offset;
@@ -235,6 +291,7 @@ function accents(fade) {
     // Reveal the star only on the last stretch of the much wider color field.
     const distance = pointer ? Math.hypot(pointer.x-spark.x,pointer.y-spark.y) : Infinity;
     const visibility = reveal || focused ? 1 : ease(clamp((92-distance)/52));
+    if (visibility>0) visibleStar = true;
     const remaining = selected===spark ? lettering.remaining() : 1;
     spark.button.style.opacity = visibility*remaining;
     if (!remaining || (!pointer && !heat && selected!==spark)) continue;
@@ -265,6 +322,7 @@ function accents(fade) {
     if (spark===selected && !still.checked) pulse(spark.anchor,offset,(time-pulseStart)/.85);
   }
   ctx.globalAlpha = 1;
+  glimmer(visibleStar);
   highlight();
 }
 
@@ -278,6 +336,8 @@ function describe(index) {
   // Choose anchors on the settled sculpture, never on a half-turned frame.
   project(shapes[index],shapes[index],0,.44,.82);
   sparks = questions.map(makeSpark);
+  glintIndex = 0;
+  glintAt = time+3;
 }
 
 const lettering = createLettering($('#detail'),$('#flight'),accent,strandPoint);
@@ -489,7 +549,7 @@ titles.forEach(title => {
 });
 document.fonts.ready.then(() => { layoutQuestion(); request(); });
 $('#about').onclick = () => { showStars(false); closeQuestion(); about.showModal(); };
-about.onclose = () => { last=0; request(); };
+about.onclose = () => { last=0; glintAt=time+3; request(); };
 about.onclick = e => {
   const box = about.getBoundingClientRect();
   if (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom) about.close();
