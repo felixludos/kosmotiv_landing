@@ -159,35 +159,17 @@ function showStars(on) {
   request();
 }
 
-// Reflow the actual canvas and hit targets first, then ease the sculpture
-// from its former centre and scale without resizing the canvas every frame.
 function showQuestions(on) {
-  if (main.classList.contains('reading')===on) return;
+  if (on === !questions.hidden) return;
   if (!on && questions.contains(document.activeElement)) {
     $('h2 button').focus({preventScroll:true});
   }
-  const section = $('section');
-  const oldCaption = section.getBoundingClientRect();
-  const before = stage.getBoundingClientRect();
-  const oldSize = size*before.width/stage.offsetWidth;
-  stage.getAnimations().forEach(a=>a.cancel());
-  section.getAnimations().forEach(a=>a.cancel());
   questions.hidden = !on;
-  main.classList.toggle('reading',on);
   questionToggles.forEach(t=>t.setAttribute('aria-expanded',String(on)));
-  showStars(false);
-  resize();
-  if (still.checked || !size || !oldSize) return;
-  const after = stage.getBoundingClientRect();
-  const dx = before.x-after.x+(before.width-after.width)/2;
-  const dy = before.y-after.y+(before.height-after.height)/2;
-  const timing = {duration:420,easing:'cubic-bezier(.22,.75,.22,1)'};
-  stage.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+oldSize/size+')'},{transform:'none'}],timing);
-  const newCaption = section.getBoundingClientRect();
-  section.animate([{transform:'translate('+(oldCaption.x-newCaption.x)+'px,'+(oldCaption.y-newCaption.y)+'px)'},{transform:'none'}],timing);
-  if (on) Array.from(questions.children).forEach((row,i)=>{
-    row.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],
-      {...timing,delay:125+55*i,fill:'backwards'});
+  request();
+  if (!on || still.checked) return;
+  Array.from(questions.children).forEach((row,i)=>{
+    row.animate([{opacity:0},{opacity:1}],{duration:320,delay:55*i,easing:'ease-out',fill:'backwards'});
   });
 }
 
@@ -431,11 +413,7 @@ function closeQuestion(next=null) {
 function openQuestion(i) {
   if (turn || about.open) return;
   if (selected) return closeQuestion(selected===sparks[i] ? null : ()=>openQuestion(i));
-  if (!questions.hidden) {
-    showQuestions(false);
-    // Refresh the strand position in the expanded stage before sampling it.
-    draw(0);
-  }
+  showQuestions(false);
   selected = sparks[i];
   pulseStart = time;
   selected.button.setAttribute('aria-expanded','true');
