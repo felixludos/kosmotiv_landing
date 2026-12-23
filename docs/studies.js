@@ -228,9 +228,17 @@ function strandPoint(spark,lane,step) {
 }
 
 // Each glint follows its moving point for just a fraction of a second.
-// Keep the next slot across theme changes so short visits reach every star.
 const glintDelay = 1.25;
-let glintAt = glintDelay, glintIndex = 0;
+let glintAt = glintDelay, lastGlint = -1, glintOrder = [];
+function nextGlint() {
+  // Visit every star once per round, without repeating at the boundary.
+  if (!glintOrder.length) glintOrder = sparks.map((_,i)=>i);
+  const choices = glintOrder.length>1 ? glintOrder.filter(i=>i!==lastGlint) : glintOrder;
+  lastGlint = choices[Math.floor(Math.random()*choices.length)];
+  glintOrder.splice(glintOrder.indexOf(lastGlint),1);
+  return sparks[lastGlint];
+}
+
 function resetGlints() {
   glintAt = time+glintDelay;
   for (const spark of sparks) spark.glint = null;
@@ -241,29 +249,30 @@ function glimmer() {
     return resetGlints();
   }
   if (time>=glintAt) {
-    sparks[glintIndex%sparks.length].glint = {
-      start:time, duration:.42+Math.random()*.14, tilt:Math.random()*.5-.25
+    nextGlint().glint = {
+      start:time, duration:.42+Math.random()*.14, tilt:Math.random()*.5-.25,
+      scale:.9+Math.random()*.2, spin:Math.random()<.5 ? -.28 : .28
     };
-    glintIndex = (glintIndex+1)%sparks.length;
     glintAt = time+1.6+Math.random()*.9;
   }
   for (const spark of sparks) {
     if (!spark.glint) continue;
-    const {start,duration,tilt} = spark.glint;
+    const {start,duration} = spark.glint;
     const phase = (time-start)/duration;
     if (phase>=1) spark.glint = null;
-    else if (spark.visibility<1) drawGlint(spark,phase,tilt);
+    else if (spark.visibility<1) drawGlint(spark,phase);
   }
 }
 
-function drawGlint(spark,phase,tilt) {
+function drawGlint(spark,phase) {
+  const {tilt,spin,scale} = spark.glint;
   const light = ease(clamp(phase/.18))*ease(clamp((1-phase)/.76));
   const opacity = light*(1-spark.visibility);
   const radius = 3.5+light*13;
   ctx.save();
   ctx.scale(1/size,1/size);
   ctx.translate(spark.x-width/2,spark.y-height/2);
-  ctx.rotate(tilt+.28*(phase-.2));
+  ctx.rotate(tilt+spin*(phase-.2));
   ctx.globalAlpha = opacity;
   // Lift just the grain around the core so the ink reads on dark folds.
   const halo = ctx.createRadialGradient(0,0,0,0,0,radius);
@@ -272,7 +281,7 @@ function drawGlint(spark,phase,tilt) {
   halo.addColorStop(1,'#f8f7f200');
   ctx.fillStyle = halo;
   ctx.fillRect(-radius,-radius,2*radius,2*radius);
-  const ray = 6.5+light*21.5;
+  const ray = (6.5+light*21.5)*scale;
   ctx.scale(ray*.8,ray);
   ctx.fillStyle = ink;
   ctx.beginPath();
@@ -383,6 +392,7 @@ function describe(index) {
   group.replaceChildren();
   // Choose anchors on the settled sculpture, never on a half-turned frame.
   project(shapes[index],shapes[index],0,.44,.82);
+  if (items.length!==sparks.length) glintOrder = [];
   sparks = items.map(makeSpark);
   resetGlints();
 }

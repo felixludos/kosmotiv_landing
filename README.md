@@ -8,7 +8,7 @@ Edit [questions.js](docs/questions.js) to change the titles and subtitles or add
 
 Check these interactions after editing.
 
-- Leave the page idle. Black glints should visit all three stars in turn, with a new glint every 1.6–2.5 seconds. Hover over one star and check that the others still twinkle. Revealing all stars, opening a question or reducing motion should silence the glints.
+- Leave the page idle. Black glints should visit all three stars in shuffled rounds without consecutive repeats, with a new glint every 1.6–2.5 seconds. Ray length and spin should vary slightly. Hover over one star and check that the others still twinkle. Revealing all stars, opening a question or reducing motion should silence the glints.
 - One wheel gesture, vertical swipe or Page Down moves one theme. Reverse with Page Up or a swipe down. Check that Agency wraps to Structure and back. The red point on the ring should travel one stop in the same direction. Click the Theme ring to advance.
 - On touch, start sideways and then drag up and down without lifting. The sculpture should rotate on both axes and stay on the same theme. Lift and swipe vertically to change themes. With a mouse, drag in any direction. Tab to the sculpture and use the left and right arrow keys to rotate by keyboard.
 - Move the pointer across a strand. The orange should follow it. Approach the hidden star to make it sparkle. Click or tap the lab name to toggle all the stars. No floating labels should appear.
