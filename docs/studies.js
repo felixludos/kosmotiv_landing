@@ -553,6 +553,7 @@ window.addEventListener('pointermove', e => {
   }
   if (!drag || drag.id!==e.pointerId || turn) return;
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  // The initial direction chooses the gesture. Once grabbed, the form turns freely.
   if (!drag.axis && Math.hypot(dx,dy)>8) {
     drag.axis = e.pointerType!=='mouse' && Math.abs(dy)>Math.abs(dx) ? 'swipe' : 'turn';
     closeQuestion();
@@ -561,7 +562,7 @@ window.addEventListener('pointermove', e => {
   }
   if (drag.axis==='turn') {
     yaw = drag.yaw+dx*2/size;
-    if (e.pointerType==='mouse') pitch=drag.pitch+dy*2/size;
+    pitch = drag.pitch+dy*2/size;
     request();
   }
 });
